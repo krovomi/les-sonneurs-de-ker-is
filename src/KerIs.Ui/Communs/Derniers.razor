@@ -1,0 +1,12 @@
+@* Ce que le conteur vient de raconter : les lignes de la dernière action, dans le ton du moment. *@
+@inherits EcranBase
+
+@if (Vm.Derniers.Count > 0)
+{
+    <div class="derniers" aria-live="polite">
+        @foreach (var ligne in Vm.Derniers)
+        {
+            <p class="ton-@ligne.Ton.ToString().ToLowerInvariant()">@ligne.Texte</p>
+        }
+    </div>
+}

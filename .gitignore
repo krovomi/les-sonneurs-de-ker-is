@@ -1,0 +1,22 @@
+# Fabrication
+bin/
+obj/
+sortie/
+livraison/
+publish/
+*.binlog
+
+# Éditeurs
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.swp
+.DS_Store
+
+# Clés de signature : jamais dans le dépôt
+*.keystore
+*.jks
+*.p12
+*.mobileprovision

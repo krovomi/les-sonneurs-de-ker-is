@@ -1,0 +1,158 @@
+using Xunit.Abstractions;
+
+namespace KerIs.Domain.Tests;
+
+/// <summary>
+/// Équilibre de la nuit 1, de 1 à 10 joueurs, avec le vrai tour : chaque Sonneur choisit ses pas en secret, puis la tablette les dévoile.
+/// Le joueur automatique sait où sont les notes et dans quel ordre les jouer, ce que de vrais joueurs doivent découvrir :
+/// il gagne donc plus souvent qu'eux. La nuit doit être gagnable sans être donnée.
+/// </summary>
+public class EquilibreTests(ITestOutputHelper sortie)
+{
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(10)]
+    public void La_nuit_1_se_gagne_souvent_mais_pas_toujours(int joueurs)
+    {
+        const int nuits = 300;
+        var gagnees = 0;
+        var parDernierGlas = 0;
+        var marees = new List<int>();
+        for (var graine = 0; graine < nuits; graine++)
+        {
+            var nuit = new Nuit(Enumerable.Range(1, joueurs).Select(i => $"J{i}").ToList(), new HasardGraine(graine));
+            nuit.Commencer();
+            if (Jouer(nuit, new Random(graine))) parDernierGlas++;
+            if (nuit.Phase == Phase.Gagnee) { gagnees++; marees.Add(nuit.Maree); }
+        }
+        var taux = 100.0 * gagnees / nuits;
+        sortie.WriteLine($"{joueurs} joueur(s), {Nuit.SonneursPour(joueurs)} Sonneur(s) : {taux:0}% de nuits gagnées, " +
+                         $"marée moyenne à la victoire {(marees.Count > 0 ? marees.Average() : 0):0.0}, Dernier Glas tenté {parDernierGlas} fois");
+        Assert.InRange(taux, 35, 98);
+    }
+
+    /// <summary>Joue la nuit jusqu'au bout. Renvoie vrai si la table a tenté le Dernier Glas.</summary>
+    private static bool Jouer(Nuit nuit, Random devin)
+    {
+        var dernierGlas = false;
+        while (!nuit.Finie)
+        {
+            while (nuit.Phase == Phase.Murmures) nuit.RecevoirMurmure(garder: true);
+            if (nuit.Phase == Phase.Pas)
+            {
+                var prises = new HashSet<string>();
+                foreach (var s in nuit.OrdreDeMaree())
+                {
+                    Planifier(nuit, s, prises);
+                    nuit.ChoisirEnSecret(s.Numero);
+                }
+                nuit.Devoiler();
+                if (nuit.Finie) break;
+            }
+            dernierGlas |= Chanter(nuit, devin);
+            if (!nuit.Finie) nuit.LaisserMonterLaMaree();
+        }
+        return dernierGlas;
+    }
+
+    /// <summary>
+    /// Le choix secret, sans voir l'avenir : chaque Sonneur vise la note la plus menacée que personne d'autre ne vise,
+    /// l'Oreille d'un duo l'écoute si elle est là, puis le Pas prévoit le chemin le moins cher pour se la faire confier.
+    /// </summary>
+    private static void Planifier(Nuit nuit, Sonneur s, HashSet<string> prises)
+    {
+        var cible = nuit.Habitants
+            .Select(h => (h, note: h.Souvenirs.FirstOrDefault(x => x.Rang is not null && x.Disponible)))
+            .Where(x => x.note is not null && !nuit.LieuDe(x.h.LieuId).Englouti && !prises.Contains(x.h.Id))
+            .OrderBy(x => x.h.Souvenirs.Count(y => y.Etat == EtatSouvenir.Present && y.Index < x.note!.Index))
+            .ThenBy(x => x.h.LieuId == s.LieuId ? 0 : 1)
+            .FirstOrDefault();
+        if (cible.h is null) return;
+        var (h, note) = (cible.h, cible.note!);
+        prises.Add(h.Id);
+
+        bool Prevoir(TypeAction type, string quoi = "")
+        {
+            try { nuit.Prevoir(s.Numero, type, quoi); return true; }
+            catch (KerIsException) { return false; }
+        }
+
+        var budget = s.Souffles;
+        var mefiance = h.Mefiance;
+        if (nuit.EstDuo(s) && h.LieuId == s.LieuId && mefiance > 0 && Prevoir(TypeAction.Ecouter, h.Id)) mefiance--;
+        if (h.LieuId != s.LieuId && Prevoir(TypeAction.Marcher, h.LieuId)) budget--;
+
+        // Ce que l'habitant garde encore, du plus ancien au plus récent : Parler prend le plus récent, Convaincre le plus ancien.
+        var restants = h.Souvenirs.Where(x => x.Disponible).ToList();
+        var ancre = false;
+        while (budget > 0 && restants.Contains(note))
+        {
+            var des = Math.Max(1, 2 + nuit.LiensConnus(h) - mefiance);
+            if (mefiance > 0 && (budget < 2 || des < 2))
+            {
+                if (!Prevoir(TypeAction.Parler, h.Id)) break;
+                mefiance--; budget--;
+            }
+            else if (mefiance == 0 && restants[^1] == note)
+            {
+                if (!Prevoir(TypeAction.Parler, h.Id)) break;
+                budget--; restants.RemoveAt(restants.Count - 1);
+            }
+            else if (!ancre && h.ProchainOubli == note && nuit.Perles > 0 && budget < 2)
+            {
+                if (!Prevoir(TypeAction.Ancrer, h.Id)) break;
+                budget--; ancre = true;
+            }
+            else if (budget >= 2)
+            {
+                if (!Prevoir(TypeAction.Convaincre, h.Id)) break;
+                budget -= 2; restants.RemoveAt(0);
+            }
+            else if (mefiance == 0)
+            {
+                if (!Prevoir(TypeAction.Parler, h.Id)) break;
+                budget--; restants.RemoveAt(restants.Count - 1);
+            }
+            else break;
+        }
+    }
+
+    /// <summary>Sonne le fragment s'il est connu, sinon l'Éveil ou le Reflux ; à la marée 7, dos au mur, tente le Dernier Glas.</summary>
+    private static bool Chanter(Nuit nuit, Random devin)
+    {
+        if (!nuit.FragmentConnu && nuit.DernierGlasPossible && nuit.RefluxChante)
+        {
+            var connues = nuit.Habitants.SelectMany(h => h.Souvenirs).Where(x => x.Rang is not null && x.Etat == EtatSouvenir.Livre)
+                .ToDictionary(x => x.Rang!.Value, x => x.Note!.Value);
+            if (connues.Count >= 4)
+            {
+                var notes = Enumerable.Range(1, 5).Select(r => connues.TryGetValue(r, out var n) ? n : Notes.Gamme[devin.Next(Notes.Gamme.Count)]).ToList();
+                nuit.TenterLeDernierGlas(notes);
+                return true;
+            }
+        }
+
+        Chant? chant = nuit.FragmentConnu ? nuit.Fragment
+            : nuit.Habitants.Any(h => h.Souvenirs.Any(x => x.Rang is not null && x.Etat == EtatSouvenir.Oublie)) ? Chants.Eveil
+            : nuit.Maree >= 5 && !nuit.RefluxChante ? Chants.Reflux
+            : null;
+        if (chant is null) return false;
+        var reserve = nuit.Cloches + nuit.SoufflesGardes + nuit.Sonneurs.Count(s => chant.Notes.Contains(s.NoteDeNaissance));
+        if (reserve < chant.Notes.Count) return false;
+        foreach (var n in chant.Notes)
+        {
+            try { nuit.JouerNote(n); }
+            catch (KerIsException) { return false; }
+            if (nuit.Finie) return false;
+        }
+        return false;
+    }
+}

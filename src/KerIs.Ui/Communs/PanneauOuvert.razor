@@ -1,0 +1,130 @@
+@* Le panneau ouvert par-dessus la table : le récit de la nuit, le carnet des souvenirs, les signes sous l'encre, les règles. *@
+@inherits EcranBase
+
+<div class="voile" @onclick="Vm.Fermer"></div>
+<aside class="panneau panneau-@Vm.Panneau.ToString().ToLowerInvariant()" role="dialog" aria-modal="true" aria-labelledby="panneau-titre">
+    <header class="panneau-tete">
+        <h2 id="panneau-titre" tabindex="-1">@Titre</h2>
+        <button class="bouton discret petit" @onclick="Vm.Fermer">Fermer</button>
+    </header>
+
+    <div class="panneau-corps" data-fin="@(Vm.Panneau == Panneau.Recit ? "oui" : null)">
+        @switch (Vm.Panneau)
+        {
+            case Panneau.Recit:
+                if (Vm.Recit.Count == 0)
+                {
+                    <p class="vide">Le récit commence avec la nuit.</p>
+                }
+                else
+                {
+                    <ol class="recit-complet">
+                        @foreach (var ligne in Vm.Recit)
+                        {
+                            <li class="ton-@ligne.Ton.ToString().ToLowerInvariant()">@ligne.Texte</li>
+                        }
+                    </ol>
+                }
+                break;
+
+            case Panneau.Carnet:
+                <p class="carnet-notes">@(Vm.Nuit is null ? "Le carnet s'ouvre avec la nuit." : Vm.NotesTrouvees)</p>
+                if (Vm.Carnet.Count == 0)
+                {
+                    <p class="vide">Aucun souvenir confié pour l'instant. Parlez aux habitants, ou convainquez-les aux dés.</p>
+                }
+                else
+                {
+                    foreach (var feuille in Vm.Carnet)
+                    {
+                        <figure class="page-carnet">
+                            <blockquote>@feuille.Texte</blockquote>
+                            <figcaption>@feuille.Habitant</figcaption>
+                            @if (feuille.Dementi is { } dementi)
+                            {
+                                <p class="dementi"><strong>Démenti par la Bascule.</strong> @dementi</p>
+                            }
+                        </figure>
+                    }
+                }
+                break;
+
+            case Panneau.Signes:
+                if (Vm.SigneLu is { } signe && Vm.SecretLu is { } secret)
+                {
+                    <div class="secret-signe">
+                        <svg class="signe-grand" viewBox="0 0 300 300" aria-hidden="true"><use href="#signe-@signe.ToString().ToLowerInvariant()" /></svg>
+                        <p class="consigne">Sous l'encre : @Signes.Nom(signe)</p>
+                        <blockquote class="secret">@secret</blockquote>
+                        <div class="choix-deux">
+                            <button class="bouton principal" @onclick="Vm.DireLeSecretAsync">Le dire à la table</button>
+                            <button class="bouton discret" @onclick="Vm.GarderLeSecret">Le garder pour moi</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <p>Mouillez une carte noyée avec l'éponge, ou réchauffez une carte de braise entre vos mains. Touchez le signe apparu : seul celui qui tient la tablette lit ce qu'il cache cette nuit.</p>
+                    if (!Vm.SignesPossibles)
+                    {
+                        <p class="vide">On lit les signes pendant les murmures, avant les pas, au dévoilement ou au glas.</p>
+                    }
+                    <div class="grille-signes">
+                        @foreach (var s in Signes.Tous)
+                        {
+                            var choisi = s;
+                            <button class="signe" disabled="@(!Vm.SignesPossibles)" @onclick="() => Vm.LireSigne(choisi)">
+                                <svg viewBox="0 0 300 300" aria-hidden="true"><use href="#signe-@choisi.ToString().ToLowerInvariant()" /></svg>
+                                <span>@Signes.Court(choisi)</span>
+                            </button>
+                        }
+                    </div>
+                }
+                break;
+
+            case Panneau.Regles:
+                <div class="onglets" role="group" aria-label="Niveau de détail">
+                    <button class="onglet" aria-pressed="@(!Vm.ReglesDetaillees)" @onclick="() => Vm.OuvrirRegles(false)">En 2 minutes</button>
+                    <button class="onglet" aria-pressed="@Vm.ReglesDetaillees" @onclick="() => Vm.OuvrirRegles(true)">Détaillées</button>
+                </div>
+                if (!Vm.ReglesDetaillees)
+                {
+                    <p class="regle-but">@Regles.But</p>
+                    <div class="regles-courtes">
+                        @foreach (var etape in Regles.EnDeuxMinutes)
+                        {
+                            <section class="etape">
+                                <h3>@etape.Titre</h3>
+                                <p>@etape.Texte</p>
+                            </section>
+                        }
+                    </div>
+                    <button class="lien" @onclick="() => Vm.OuvrirRegles(true)">Tout le détail des règles</button>
+                }
+                else
+                {
+                    foreach (var rubrique in Regles.Detaillees)
+                    {
+                        <details class="rubrique">
+                            <summary>@rubrique.Titre</summary>
+                            @foreach (var paragraphe in rubrique.Paragraphes)
+                            {
+                                <p>@paragraphe</p>
+                            }
+                        </details>
+                    }
+                }
+                break;
+        }
+    </div>
+</aside>
+
+@code {
+    private string Titre => Vm.Panneau switch
+    {
+        Panneau.Recit => "Le récit de la nuit",
+        Panneau.Carnet => "Le carnet des souvenirs",
+        Panneau.Signes => "Les signes sous l'encre",
+        _ => Vm.ReglesDetaillees ? "Les règles détaillées" : "Les règles en 2 minutes",
+    };
+}

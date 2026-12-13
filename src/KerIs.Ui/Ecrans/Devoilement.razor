@@ -1,0 +1,31 @@
+@* Le dévoilement : la tablette au milieu de la table, le conteur raconte les pas dans l'ordre de la marée. *@
+@inherits EcranBase
+
+@if (Vm.Nuit is { } n)
+{
+    <section class="devoilement">
+        @if (!Vm.Devoile)
+        {
+            <p class="consigne">Les pas en secret, marée @n.Maree</p>
+            <h1>Tous les Sonneurs ont choisi</h1>
+            <p class="aide-passage">
+                Posez la tablette au milieu de la table. Le conteur dévoile les pas dans l'ordre de la marée.
+                Deux Sonneurs sur le même habitant : le premier arrivé parle, l'autre écoute.
+            </p>
+            <button class="bouton principal grand" disabled="@Vm.Occupe" @onclick="Vm.DevoilerAsync">Dévoiler les pas</button>
+        }
+        else
+        {
+            <p class="consigne">Marée @n.Maree</p>
+            <h1>Les pas dévoilés</h1>
+            <ol class="revelation">
+                @for (var i = 0; i < Vm.Derniers.Count; i++)
+                {
+                    var ligne = Vm.Derniers[i];
+                    <li class="ton-@ligne.Ton.ToString().ToLowerInvariant()" style="--rang:@i">@ligne.Texte</li>
+                }
+            </ol>
+            <button class="bouton principal grand" @onclick="Vm.MonterAuClocher">Monter au clocher</button>
+        }
+    </section>
+}

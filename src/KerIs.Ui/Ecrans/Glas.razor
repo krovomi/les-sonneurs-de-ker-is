@@ -1,0 +1,89 @@
+@* Le glas : les sept cloches, les chants gravés, le fragment, le Dernier Glas, puis la marée. *@
+@inherits EcranBase
+
+@if (Vm.Nuit is { } n)
+{
+    <section class="glas">
+        <Derniers Vm="Vm" />
+        <p class="consigne">Marée @n.Maree</p>
+        <h1>Le glas</h1>
+        <p class="reserves">@Vm.Reserves</p>
+
+        <div class="carillon" role="group" aria-label="Les sept cloches">
+            @foreach (var note in Notes.Gamme)
+            {
+                var jouee = note;
+                var offrant = n.Sonneurs.FirstOrDefault(s => s.NoteDeNaissance == jouee && !s.NoteOfferteJouee);
+                var etiquette = offrant is null ? "payante" : $"offerte par {offrant.Nom}";
+                <button class="cloche-note @(offrant is null ? "" : "offerte")" disabled="@Vm.Occupe"
+                        aria-label="@($"{Notes.Nom(jouee)}, {etiquette}")"
+                        @onclick="() => Vm.JouerNoteAsync(jouee)">
+                    <svg viewBox="0 0 300 300" aria-hidden="true"><use href="#signe-cloche" /></svg>
+                    <span class="nom-note">@Notes.Nom(jouee)</span>
+                    <small>@etiquette</small>
+                </button>
+            }
+        </div>
+        <p class="aide">Une note offerte ne coûte rien. Sinon, elle coûte un jeton cloche, puis un souffle gardé. Une suite qui ne mène à aucun chant est une fausse note : la marée monte.</p>
+        <p class="suite" aria-live="polite">@(Vm.Suite == "" ? "Aucune note en cours." : $"Notes en cours : {Vm.Suite}")</p>
+
+        <div class="chants">
+            @foreach (var chant in n.ChantsJouables.Where(c => c != n.Fragment))
+            {
+                <article class="chant">
+                    <h2>@chant.Nom</h2>
+                    <p class="partition">@chant.Partition</p>
+                    <p>@chant.Effet</p>
+                </article>
+            }
+            <article class="chant fragment @(n.FragmentConnu ? "connu" : "")">
+                <h2>Le fragment</h2>
+                @if (n.FragmentConnu)
+                {
+                    <p>Les cinq notes sont retrouvées. Sonnez-les dans l'ordre que vous avez deviné.</p>
+                }
+                else
+                {
+                    <p>@Vm.NotesTrouvees</p>
+                }
+            </article>
+        </div>
+
+        @if (n.DernierGlasPossible)
+        {
+            <section class="dernier-glas" aria-labelledby="titre-dernier-glas">
+                <h2 id="titre-dernier-glas">Le Dernier Glas</h2>
+                <p>Quitte ou double : sonnez les cinq notes du fragment, en devinant celles qui manquent. Juste, la nuit est gagnée. Faux, la mer gagne.</p>
+                @if (!Vm.ComposeurOuvert)
+                {
+                    <button class="bouton danger" @onclick="Vm.OuvrirComposeur">Composer le Dernier Glas</button>
+                }
+                else
+                {
+                    <div class="composeur">
+                        @for (var place = 0; place < 5; place++)
+                        {
+                            var p = place;
+                            <fieldset class="place">
+                                <legend>Note @(p + 1)</legend>
+                                @foreach (var note in Notes.Gamme)
+                                {
+                                    var choix = note;
+                                    var pris = Vm.DernierGlas[p] == choix;
+                                    <button class="note-choix @(pris ? "choisie" : "")" aria-pressed="@(pris ? "true" : "false")"
+                                            @onclick="() => Vm.ComposerNote(p, choix)">@Notes.Nom(choix)</button>
+                                }
+                            </fieldset>
+                        }
+                    </div>
+                    <div class="ligne-boutons">
+                        <button class="bouton discret" @onclick="Vm.FermerComposeur">Renoncer</button>
+                        <button class="bouton danger grand" disabled="@(!Vm.DernierGlasPret || Vm.Occupe)" @onclick="Vm.TenterLeDernierGlasAsync">Sonner le Dernier Glas</button>
+                    </div>
+                }
+            </section>
+        }
+
+        <button class="bouton principal grand" disabled="@Vm.Occupe" @onclick="Vm.LaisserMonterAsync">Laisser monter la marée</button>
+    </section>
+}

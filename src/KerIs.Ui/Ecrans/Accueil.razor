@@ -1,0 +1,85 @@
+@* L'accueil : le logo coupé par la marée, le nombre de joueurs, les prénoms, le conteur. Un clic pour commencer. *@
+@inherits EcranBase
+
+<section class="accueil">
+    <h1 class="titre-logo">
+        <svg viewBox="0 0 640 330" role="img" aria-label="Les Sonneurs de Kêr-Is"><use href="#logoKeris" /></svg>
+    </h1>
+    <p class="accroche">@Regles.Accroche</p>
+    <ul class="faits">
+        @foreach (var fait in Regles.Faits.Split(" · "))
+        {
+            <li>@fait</li>
+        }
+    </ul>
+
+    <section class="carte" aria-labelledby="titre-joueurs">
+        <h2 id="titre-joueurs">Combien êtes-vous autour de la table ?</h2>
+        <div class="cloches" role="radiogroup" aria-labelledby="titre-joueurs">
+            @for (var i = 1; i <= Nuit.JoueursMax; i++)
+            {
+                var nombre = i;
+                <button role="radio" aria-checked="@(Vm.NombreDeJoueurs == nombre ? "true" : "false")"
+                        class="cloche-nombre @(Vm.NombreDeJoueurs == nombre ? "choisie" : "")"
+                        @onclick="() => Vm.ChoisirNombre(nombre)">@nombre</button>
+            }
+        </div>
+        <p class="composition">@Vm.Composition</p>
+
+        <div class="noms">
+            @for (var i = 0; i < Vm.NombreDeJoueurs; i++)
+            {
+                var index = i;
+                <input class="nom" value="@Vm.Noms[index]" placeholder="@Vm.Indication(index)" maxlength="16"
+                       autocomplete="off" aria-label="Prénom, @Vm.Indication(index)"
+                       @onchange="e => Vm.Nommer(index, e.Value?.ToString())" />
+            }
+        </div>
+        <p class="aide">Les prénoms sont facultatifs. L'appli s'en souvient pour la prochaine nuit.</p>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-conteur">
+        <h2 id="titre-conteur">Le conteur</h2>
+        <p>@Vm.ConteurChoisi</p>
+        <div class="ligne-boutons">
+            <button class="bouton discret" aria-pressed="@(Vm.VoixActive ? "true" : "false")" @onclick="Vm.BasculerVoixAsync">
+                @(Vm.VoixActive ? "Voix du conteur activée" : "Voix du conteur coupée")
+            </button>
+            <button class="bouton discret" aria-expanded="@(Vm.AfficherIa ? "true" : "false")" @onclick="Vm.BasculerIa">
+                @(Vm.AfficherIa ? "Masquer les réglages de l'IA" : "Choisir une IA gratuite")
+            </button>
+        </div>
+
+        @if (Vm.AfficherIa)
+        {
+            <div class="reglages-ia">
+                <p class="aide">
+                    Laissez vide pour le conteur écrit : il raconte toute la nuit, sans réseau.
+                    Pour une IA gratuite, il faut une adresse compatible OpenAI et un nom de modèle.
+                    Sur un ordinateur de la maison, avec Ollama : l'adresse ressemble à http://192.168.1.20:11434/v1 et le modèle à mistral.
+                    Avec LM Studio, le port est 1234. En ligne, copiez l'adresse, le modèle et la clé que donne une offre gratuite.
+                    L'IA ne décide jamais des règles : si elle se tait, le conteur écrit prend le relais.
+                </p>
+                <label class="champ">
+                    <span>Adresse du service</span>
+                    <input type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.20:11434/v1" @bind="Vm.IaUrl" />
+                </label>
+                <label class="champ">
+                    <span>Modèle</span>
+                    <input autocomplete="off" spellcheck="false" placeholder="mistral" @bind="Vm.IaModele" />
+                </label>
+                <label class="champ">
+                    <span>Clé, si le service en demande une</span>
+                    <input type="password" autocomplete="off" spellcheck="false" @bind="Vm.IaCle" />
+                </label>
+            </div>
+        }
+    </section>
+
+    <button class="bouton principal grand commencer" disabled="@Vm.Occupe" @onclick="Vm.CommencerAsync">Commencer la nuit</button>
+
+    <nav class="liens-regles" aria-label="Règles du jeu">
+        <button class="lien" @onclick="() => Vm.OuvrirRegles(false)">Les règles en 2 minutes</button>
+        <button class="lien" @onclick="() => Vm.OuvrirRegles(true)">Les règles détaillées</button>
+    </nav>
+</section>

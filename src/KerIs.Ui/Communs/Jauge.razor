@@ -1,0 +1,65 @@
+@* Le bandeau du haut : le monogramme, la piste des huit marées, les paquets et réserves, et les panneaux. *@
+@inherits EcranBase
+
+<header class="jauge">
+    <div class="jauge-marque">
+        <svg class="mono" viewBox="0 0 300 300" aria-hidden="true"><use href="#monoKeris" /></svg>
+        <span class="jauge-nuit">Nuit 1</span>
+    </div>
+
+    @if (Vm.Nuit is { } n)
+    {
+        <ol class="marees" aria-label="@Vm.TexteMaree">
+            @for (var m = 1; m <= Nuit.MareeFatale; m++)
+            {
+                <li class="@Classe(n, m)" title="@Titre(m)" aria-current="@(m == n.Maree ? "step" : null)">
+                    <span>@m</span>
+                </li>
+            }
+        </ol>
+        <p class="jauge-etat">
+            <span>@Vm.TextePaquet</span>
+            <span class="@(n.Bascule.Type == TypeBascule.AhesPassee && n.BasculeFaite ? "ahes" : "")">@Vm.TexteBascule</span>
+            <span>@Vm.Reserves</span>
+        </p>
+    }
+
+    <nav class="outils" aria-label="Panneaux">
+        <button class="outil @Actif(Panneau.Recit)" aria-pressed="@(Vm.Panneau == Panneau.Recit)" @onclick="() => Vm.Ouvrir(Panneau.Recit)">
+            <svg aria-hidden="true"><use href="#sym-parler" /></svg><span>Récit</span>
+        </button>
+        <button class="outil @Actif(Panneau.Carnet)" aria-pressed="@(Vm.Panneau == Panneau.Carnet)" @onclick="() => Vm.Ouvrir(Panneau.Carnet)">
+            <svg aria-hidden="true"><use href="#sym-ancrer" /></svg><span>Carnet</span>
+        </button>
+        @if (Vm.SignesPossibles)
+        {
+            <button class="outil @Actif(Panneau.Signes)" aria-pressed="@(Vm.Panneau == Panneau.Signes)" @onclick="() => Vm.Ouvrir(Panneau.Signes)">
+                <svg aria-hidden="true"><use href="#sym-cle" /></svg><span>Signes</span>
+            </button>
+        }
+        <button class="outil @Actif(Panneau.Regles)" aria-pressed="@(Vm.Panneau == Panneau.Regles)" @onclick="() => Vm.OuvrirRegles(false)">
+            <svg aria-hidden="true"><use href="#sym-note" /></svg><span>Règles</span>
+        </button>
+    </nav>
+</header>
+
+@code {
+    private static string Classe(Nuit n, int m)
+    {
+        var c = m < n.Maree ? "passee" : m == n.Maree ? "actuelle" : "avenir";
+        if (m == Nuit.MareeDeLaBascule) c += " repere-bascule";
+        if (m == Nuit.MareeDuDernierGlas) c += " repere-glas";
+        if (m == Nuit.MareeFatale) c += " repere-fatale";
+        return c;
+    }
+
+    private static string? Titre(int m) => m switch
+    {
+        Nuit.MareeDeLaBascule => "Marée 5 : la Bascule",
+        Nuit.MareeDuDernierGlas => "Marée 7 : le Dernier Glas devient possible",
+        Nuit.MareeFatale => "Marée 8 : la mer gagne",
+        _ => null,
+    };
+
+    private string Actif(Panneau p) => Vm.Panneau == p ? "actif" : "";
+}

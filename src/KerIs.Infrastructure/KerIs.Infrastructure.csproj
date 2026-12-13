@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>KerIs.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\KerIs.Application\KerIs.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Le conteur IA parle à n'importe quel service compatible OpenAI : modèle sur le PC de la maison (Ollama, LM Studio) ou offre gratuite en ligne. -->
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
+  </ItemGroup>
+
+</Project>

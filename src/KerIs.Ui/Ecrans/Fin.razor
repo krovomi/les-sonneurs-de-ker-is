@@ -1,0 +1,25 @@
+@* La fin de la nuit : la mer recule ou recouvre tout, puis les vœux secrets sont dévoilés. *@
+@inherits EcranBase
+
+<section class="fin @(Vm.Gagnee ? "gagnee" : "perdue")">
+    <Derniers Vm="Vm" />
+    <h1>@Vm.FinTitre</h1>
+    <p class="fin-texte">@Vm.FinTexte</p>
+
+    <h2>Les vœux secrets</h2>
+    <ul class="voeux">
+        @foreach (var voeu in Vm.Voeux)
+        {
+            <li class="@(voeu.Accompli ? "accompli" : "")">
+                <strong>@voeu.Joueur</strong>
+                <span>@voeu.Voeu</span>
+                <em>@(voeu.Accompli ? "Accompli : un autocollant d'héritage à son nom." : "Pas cette nuit.")</em>
+            </li>
+        }
+    </ul>
+
+    <div class="ligne-boutons">
+        <button class="bouton discret" @onclick="() => Vm.Ouvrir(Panneau.Recit)">Relire la nuit</button>
+        <button class="bouton principal grand" @onclick="Vm.Rejouer">Rejouer</button>
+    </div>
+</section>

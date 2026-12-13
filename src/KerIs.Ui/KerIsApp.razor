@@ -1,0 +1,127 @@
+@* La table de jeu entière : la mer qui monte, la jauge des marées, l'écran du moment et les panneaux. *@
+@implements IDisposable
+@inject TableViewModel Vm
+@inject IJSRuntime Js
+
+<div class="table @ClasseTable" style="--niveau:@Niveau" @onkeydown="Touche">
+    @((MarkupString)Sprites.Tout)
+
+    <div class="mer" aria-hidden="true">
+        <div class="crete"></div>
+        <div class="ressac"></div>
+    </div>
+
+    @if (Vm.Ecran != Ecran.Accueil)
+    {
+        <Jauge Vm="Vm" />
+    }
+
+    <main id="scene" class="scene @(Vm.Ecran == Ecran.PasChoix ? "large" : "")">
+        @switch (Vm.Ecran)
+        {
+            case Ecran.Accueil:
+                <Accueil Vm="Vm" />
+                break;
+            case Ecran.Prologue:
+                <Prologue Vm="Vm" />
+                break;
+            case Ecran.Voeux:
+                <Voeux Vm="Vm" />
+                break;
+            case Ecran.Murmure:
+                <Murmure Vm="Vm" />
+                break;
+            case Ecran.PasPassage:
+                <PasPassage Vm="Vm" />
+                break;
+            case Ecran.PasChoix:
+                <PasChoix Vm="Vm" />
+                break;
+            case Ecran.Devoilement:
+                <Devoilement Vm="Vm" />
+                break;
+            case Ecran.Glas:
+                <Glas Vm="Vm" />
+                break;
+            case Ecran.Fin:
+                <Fin Vm="Vm" />
+                break;
+        }
+    </main>
+
+    @if (Vm.Occupe)
+    {
+        <div class="occupe" role="status">Le conteur cherche ses mots…</div>
+    }
+
+    @if (Vm.Erreur is { } erreur)
+    {
+        <div class="erreur" role="alert">
+            <p>@erreur</p>
+            <button class="bouton discret petit" @onclick="Vm.EffacerErreur">Compris</button>
+        </div>
+    }
+
+    @if (Vm.Panneau != Panneau.Aucun)
+    {
+        <PanneauOuvert Vm="Vm" />
+    }
+</div>
+
+@code {
+    private Ecran _ecranAffiche = Ecran.Accueil;
+    private Panneau _panneauAffiche = Panneau.Aucun;
+
+    /// <summary>La mer monte avec la marée. À l'accueil elle dort ; si la nuit est gagnée, elle recule.</summary>
+    private string Niveau
+    {
+        get
+        {
+            var niveau = Vm.Ecran switch
+            {
+                Ecran.Accueil => 0.16,
+                Ecran.Fin when Vm.Gagnee => 0.07,
+                _ => Math.Max(0.07, Vm.NiveauMaree),
+            };
+            return niveau.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+
+    private string ClasseTable =>
+        $"ecran-{Vm.Ecran.ToString().ToLowerInvariant()}" + (Vm.MareeHaute && Vm.Ecran != Ecran.Accueil && !Vm.Gagnee ? " haute" : "");
+
+    protected override async Task OnInitializedAsync()
+    {
+        Vm.Change += Redessiner;
+        await Vm.InitialiserAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender) await Js.InvokeVoidAsync("keris.garderEveille");
+            if (_ecranAffiche != Vm.Ecran)
+            {
+                _ecranAffiche = Vm.Ecran;
+                await Js.InvokeVoidAsync("keris.nouvelEcran");
+            }
+            if (_panneauAffiche != Vm.Panneau)
+            {
+                _panneauAffiche = Vm.Panneau;
+                if (Vm.Panneau != Panneau.Aucun) await Js.InvokeVoidAsync("keris.ouvrirPanneau");
+            }
+        }
+        catch (JSException) { }
+        catch (InvalidOperationException) { } // rendu hors navigateur (tests) : rien à faire
+    }
+
+    private void Touche(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && Vm.Panneau != Panneau.Aucun) Vm.Fermer();
+    }
+
+    private void Redessiner() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Vm.Change -= Redessiner;
+}

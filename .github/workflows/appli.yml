@@ -1,0 +1,200 @@
+# Fabrique Les Sonneurs de Kêr-Is pour tous les appareils, gratuitement :
+# l'appli Android (APK), l'appli iPhone et iPad (IPA non signée), et la version navigateur (GitHub Pages).
+# À chaque envoi sur main, une nouvelle version apparaît dans « Releases » avec les deux fichiers à télécharger.
+name: Appli
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: appli-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  VERSION_AFFICHEE: 0.1.${{ github.run_number }}
+
+jobs:
+  tests:
+    name: Règles du jeu (tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Moteur de la nuit
+        run: dotnet test tests/KerIs.Domain.Tests/KerIs.Domain.Tests.csproj -c Release
+      - name: Table de jeu
+        run: dotnet test tests/KerIs.Presentation.Tests/KerIs.Presentation.Tests.csproj -c Release
+
+  web:
+    name: Version navigateur
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Publier la table de jeu
+        run: dotnet publish src/KerIs.Web/KerIs.Web.csproj -c Release -o sortie/web
+      - name: Préparer GitHub Pages
+        run: python3 outils/preparer-pages.py sortie/web/wwwroot "/${{ github.event.repository.name }}/"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: sortie/web/wwwroot
+
+  deploy-web:
+    name: Mise en ligne du site
+    needs: web
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - name: GitHub Pages est-il activé ?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" --silent 2>/dev/null; then
+            echo "actif=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "actif=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Pour mettre la version navigateur en ligne : Settings, Pages, Source « GitHub Actions », puis relancer ce travail."
+          fi
+      - id: deploiement
+        if: steps.pages.outputs.actif == 'true'
+        uses: actions/deploy-pages@v4
+
+  android:
+    name: Appli Android (APK)
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KERIS_CLE_ANDROID: ${{ secrets.KERIS_CLE_ANDROID }}
+      KERIS_MOT_DE_PASSE: ${{ secrets.KERIS_MOT_DE_PASSE }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '21'
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Outils .NET pour Android
+        run: dotnet workload install maui-android
+      - name: Kit Android
+        run: >
+          dotnet build src/KerIs.App/KerIs.App.csproj -t:InstallAndroidDependencies
+          -f net10.0-android -p:Cible=android
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
+          -p:AcceptAndroidSDKLicenses=True
+      - name: Clé de signature
+        id: cle
+        run: |
+          if [ -n "$KERIS_CLE_ANDROID" ] && [ -n "$KERIS_MOT_DE_PASSE" ]; then
+            echo "$KERIS_CLE_ANDROID" | base64 --decode > "$RUNNER_TEMP/keris.keystore"
+            echo "options=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/keris.keystore -p:AndroidSigningKeyAlias=keris -p:AndroidSigningKeyPass=env:KERIS_MOT_DE_PASSE -p:AndroidSigningStorePass=env:KERIS_MOT_DE_PASSE" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Pas de clé de signature dans les secrets : l'APK est signé avec une clé de test (une mise à jour demande de désinstaller l'ancienne version)."
+          fi
+      - name: Fabriquer l'APK
+        run: >
+          dotnet publish src/KerIs.App/KerIs.App.csproj -f net10.0-android -c Release -p:Cible=android
+          -p:ApplicationDisplayVersion="$VERSION_AFFICHEE" -p:ApplicationVersion=${{ github.run_number }}
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
+          ${{ steps.cle.outputs.options }} -o sortie/android
+      - name: Rassembler
+        run: |
+          mkdir -p livraison
+          APK=$(ls sortie/android/*-Signed.apk | head -1)
+          cp "$APK" livraison/KerIs.apk
+          ls -la livraison
+      - uses: actions/upload-artifact@v5
+        with:
+          name: appli-android
+          path: livraison/KerIs.apk
+          if-no-files-found: error
+
+  ios:
+    name: Appli iPhone et iPad (IPA)
+    needs: tests
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Outils .NET pour iOS
+        run: dotnet workload install maui-ios
+      - name: Fabriquer l'IPA non signée
+        run: bash outils/fabriquer-ios.sh
+      - uses: actions/upload-artifact@v5
+        with:
+          name: appli-ios
+          path: livraison/KerIs.ipa
+          if-no-files-found: error
+
+  release:
+    name: Liens de téléchargement
+    needs: [android, ios]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      && (needs.android.result == 'success' || needs.ios.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: appli-*
+          merge-multiple: true
+          path: livraison
+      - name: Publier la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          NOTES="$RUNNER_TEMP/notes.md"
+          {
+            echo "## Installer Les Sonneurs de Kêr-Is"
+            echo
+            if [ -f livraison/KerIs.apk ]; then
+              echo "**Android, téléphone ou tablette (Android 7 ou plus récent)** : touchez **KerIs.apk** ci-dessous, puis Installer. La première fois, Android demande d'autoriser l'installation depuis le navigateur : c'est normal pour une appli qui ne vient pas du Play Store."
+              echo
+            fi
+            if [ -f livraison/KerIs.ipa ]; then
+              echo "**iPhone et iPad (iOS 16.4 ou plus récent)** : téléchargez **KerIs.ipa** sur un ordinateur, puis installez-la avec Sideloadly (gratuit, Windows ou Mac) et votre identifiant Apple. Avec un identifiant gratuit, Apple demande de réinstaller l'appli tous les 7 jours."
+              echo
+            fi
+            echo "**Dans un navigateur, sur tout appareil** : $SITE. « Ajouter à l'écran d'accueil » l'installe comme une appli, et elle se joue ensuite sans réseau."
+          } > "$NOTES"
+          DEPOT="${{ github.repository }}"
+          if gh release view "v$VERSION_AFFICHEE" --repo "$DEPOT" > /dev/null 2>&1; then
+            gh release upload "v$VERSION_AFFICHEE" livraison/* --repo "$DEPOT" --clobber
+          else
+            gh release create "v$VERSION_AFFICHEE" livraison/* \
+              --repo "$DEPOT" --target "$GITHUB_SHA" \
+              --title "Les Sonneurs de Kêr-Is $VERSION_AFFICHEE" --notes-file "$NOTES" --latest
+          fi

@@ -1,0 +1,88 @@
+# Les Sonneurs de Kêr-Is
+
+L'appli de la table de jeu des **Sonneurs de Kêr-Is**, un jeu de plateau coopératif inspiré de la légende bretonne de la ville d'Is : la marée monte, la ville oublie, et les Sonneurs doivent retrouver le chant des cloches avant la dernière marée. L'appli tient la mer, les murmures, les pas joués en secret, le glas et la voix du conteur, de 1 à 10 joueurs.
+
+Le même jeu tourne sur trois supports, avec les mêmes écrans :
+
+- une appli **Android** (téléphones et tablettes) ;
+- une appli **iPhone et iPad** ;
+- une **version navigateur**, installable comme une appli et jouable sans réseau.
+
+## Installer
+
+| Appareil | Ce qu'il faut | Comment |
+|---|---|---|
+| Android, téléphone ou tablette | Android 7.0 ou plus récent, WebView à jour | Ouvrir [KerIs.apk](https://github.com/krovomi/les-sonneurs-de-ker-is/releases/latest/download/KerIs.apk) sur l'appareil, puis Installer. La première fois, Android demande d'autoriser l'installation depuis le navigateur : c'est normal pour une appli qui ne vient pas du Play Store. |
+| iPhone et iPad | iOS ou iPadOS 16.4 ou plus récent (installable dès iOS 15, sans garantie) | Télécharger [KerIs.ipa](https://github.com/krovomi/les-sonneurs-de-ker-is/releases/latest/download/KerIs.ipa) sur un ordinateur, puis l'installer avec [Sideloadly](https://sideloadly.io/) (gratuit, Windows ou Mac) ou AltStore et son identifiant Apple. Avec un identifiant Apple gratuit, l'appli doit être réinstallée tous les 7 jours. |
+| Navigateur, sur tout appareil | Chrome, Edge, Firefox ou Safari à jour | Ouvrir [krovomi.github.io/les-sonneurs-de-ker-is](https://krovomi.github.io/les-sonneurs-de-ker-is/). « Ajouter à l'écran d'accueil » (ou « Installer l'application ») la garde comme une appli ; après une première ouverture, elle se joue sans réseau. |
+
+Toutes les versions publiées sont dans [Releases](https://github.com/krovomi/les-sonneurs-de-ker-is/releases).
+
+Aucun compte payant n'est nécessaire, ni chez Apple, ni chez Google, ni pour l'IA.
+
+## Le conteur
+
+Par défaut, le conteur est **écrit** : il raconte chaque marée sans IA et sans réseau. On peut aussi le confier à une **IA gratuite**, au choix de la table, depuis l'écran d'accueil :
+
+- un modèle installé sur un ordinateur de la maison, avec [Ollama](https://ollama.com/) (adresse `http://<ordinateur>:11434/v1`) ou [LM Studio](https://lmstudio.ai/) (adresse `http://<ordinateur>:1234/v1`) ;
+- ou une offre gratuite en ligne compatible avec l'API d'OpenAI.
+
+Le moteur du jeu calcule toujours les règles ; l'IA ne fait que raconter. Si elle ne répond pas, le conteur écrit reprend la main tout seul.
+
+Dans un navigateur, le service d'IA doit accepter les appels venant d'une page web (CORS). Pour Ollama, il suffit de lancer le service avec `OLLAMA_ORIGINS=*`.
+
+## Ce que contient la version 0.1
+
+- La **nuit 1** complète, de 1 à 10 joueurs (en duos dès 6 joueurs) : le prologue raconté, les vœux secrets, les murmures, le Pas joué en secret avec 90 secondes de sablier puis le dévoilement, le Ressac en trois paquets (Calme, Houle, Tempête), la Bascule, le glas et le Dernier Glas.
+- Les signes sous l'encre des cartes noyées et de braise : on touche le signe apparu, l'appli dit le secret de la nuit.
+- Les **règles en 2 minutes** et les **règles détaillées**, dans l'appli.
+- La voix du conteur, la mémoire des réglages, l'écran qui reste allumé pendant la partie.
+
+Pas encore là : les nuits 2 à 12 et leurs coffrets, Plonger, les clés et les Revenants, les pactes d'Ahès (dès la nuit 3), les téléphones des joueurs reliés entre eux (pour l'instant, on se passe l'appareil) et la lecture des signes par l'appareil photo.
+
+## Fabriquer soi-même
+
+Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+```bash
+# Les règles du jeu
+dotnet test tests/KerIs.Domain.Tests/KerIs.Domain.Tests.csproj
+dotnet test tests/KerIs.Presentation.Tests/KerIs.Presentation.Tests.csproj
+
+# La version navigateur, sur http://localhost:5000
+dotnet run --project src/KerIs.Web
+
+# L'appli Android (Java 21 et kit Android nécessaires)
+dotnet workload install maui-android
+dotnet publish src/KerIs.App -f net10.0-android -c Release -p:Cible=android
+
+# L'appli iPhone et iPad (sur un Mac avec Xcode)
+dotnet workload install maui-ios
+bash outils/fabriquer-ios.sh
+```
+
+Sans kit mobile, `dotnet build src/KerIs.App -p:VerifSansSdkMobile=true` vérifie que le code de l'appli compile.
+
+À chaque envoi sur `main`, [le flux GitHub Actions](.github/workflows/appli.yml) lance les tests, met la version navigateur en ligne sur GitHub Pages, fabrique l'APK et l'IPA, puis publie une nouvelle version dans Releases. Tout passe par les machines gratuites de GitHub pour les dépôts publics.
+
+### Signature Android, facultative
+
+Sans réglage, l'APK est signé avec une clé de test qui change à chaque fabrication : pour mettre à jour l'appli, il faut alors désinstaller l'ancienne version. Pour des mises à jour qui s'installent par-dessus, ajouter dans Settings, Secrets and variables, Actions, deux secrets : `KERIS_CLE_ANDROID` (le fichier de clé, alias `keris`, encodé en base64) et `KERIS_MOT_DE_PASSE`. Le fichier de clé ne doit jamais être mis dans le dépôt.
+
+## Architecture
+
+Une architecture propre, en couches, avec un seul jeu d'écrans pour tous les supports :
+
+| Projet | Rôle |
+|---|---|
+| `KerIs.Domain` | Les règles de la nuit : marée, Pas, Ressac, Bascule, glas, signes, vœux. Aucune dépendance. |
+| `KerIs.Application` | Le service de la nuit et le port du conteur. |
+| `KerIs.Infrastructure` | Le conteur écrit et le conteur IA (Microsoft.Extensions.AI, tout service compatible OpenAI). |
+| `KerIs.Presentation` | Le modèle de la table (états, actions, textes des règles) et les ports de la voix et de la mémoire. |
+| `KerIs.Ui` | Les écrans Razor, la charte graphique et les polices, communs à l'appli et au navigateur. |
+| `KerIs.Web` | L'hôte Blazor WebAssembly : version navigateur installable et hors ligne. |
+| `KerIs.App` | L'hôte .NET MAUI Blazor Hybrid : appli Android et iPhone/iPad, avec la voix et la mémoire de l'appareil. |
+
+## Licences
+
+Les polices Alegreya, Alegreya Sans et Cormorant Unicase sont sous [SIL Open Font License 1.1](src/KerIs.Ui/wwwroot/fonts). Le code, les textes et l'univers du jeu ne sont pas sous licence libre : tous droits réservés.

@@ -1,0 +1,93 @@
+namespace KerIs.Domain;
+
+/// <summary>Ce qui vient de se passer dans la nuit : le conteur le raconte, la tablette l'affiche.</summary>
+public abstract record Evenement;
+
+public sealed record NuitCommencee(int Maree, IReadOnlyList<Sonneur> Sonneurs) : Evenement;
+
+/// <summary>La marée monte : au ressac (avec sa carte), sur une vague des dés ou sur une fausse note.</summary>
+public sealed record MareeMonte(int Maree, CauseMaree Cause, CarteRessac? Carte = null) : Evenement;
+
+public enum CauseMaree { Ressac, Vague, FausseNote, DernierGlas }
+
+/// <summary>La marée redescend : chant du Reflux, carte de ressac qui recule, ou Bascule de la basse mer.</summary>
+public sealed record MareeBaisse(int Maree, CarteRessac? Carte = null) : Evenement;
+
+/// <summary>Une carte d'accalmie : la marée ne monte pas à ce ressac.</summary>
+public sealed record MareeTient(int Maree, CarteRessac Carte) : Evenement;
+
+public sealed record MurmuresEtouffes : Evenement;
+
+public sealed record MurmureGarde(Sonneur Sonneur) : Evenement;
+
+public sealed record MurmurePartage(Sonneur Sonneur, string Texte) : Evenement;
+
+public sealed record SonneurMarche(Sonneur Sonneur, Lieu Vers) : Evenement;
+
+public sealed record MefianceBaisse(Habitant Habitant) : Evenement;
+
+public sealed record DesLances(Habitant Habitant, IReadOnlyList<FaceDe> Faces) : Evenement;
+
+public sealed record SouvenirConfie(Habitant Habitant, Souvenir Souvenir) : Evenement;
+
+public sealed record SouvenirAncre(Habitant Habitant, Souvenir Souvenir) : Evenement;
+
+public sealed record SouvenirOublie(Habitant Habitant, Souvenir Souvenir) : Evenement;
+
+public sealed record SouvenirRevenu(Habitant Habitant, Souvenir Souvenir) : Evenement;
+
+public sealed record JetonCloche(int Total) : Evenement;
+
+public sealed record EauMonte(Lieu Lieu) : Evenement;
+
+public sealed record EauBaisse(Lieu Lieu) : Evenement;
+
+public sealed record LieuEnglouti(Lieu Lieu) : Evenement;
+
+public sealed record HabitantFuit(Habitant Habitant, Lieu Vers) : Evenement;
+
+public sealed record SonneurFuit(Sonneur Sonneur, Lieu Vers) : Evenement;
+
+public sealed record GlasSonne(int SoufflesGardes) : Evenement;
+
+public sealed record NoteJouee(Note Note, string Paiement) : Evenement;
+
+public sealed record FausseNote(Note Note, IReadOnlyList<Note> Suite) : Evenement;
+
+public sealed record ChantJoue(Chant Chant) : Evenement;
+
+/// <summary>Les cinq notes du fragment sont connues : il reste à deviner leur ordre.</summary>
+public sealed record NotesReunies : Evenement;
+
+/// <summary>Un Sonneur a fini de choisir ses pas, en secret.</summary>
+public sealed record PasChoisi(Sonneur Sonneur) : Evenement;
+
+/// <summary>Le sablier est vide : la tablette dévoile les pas, joués à tour de rôle dans cet ordre.</summary>
+public sealed record PasDevoiles(IReadOnlyList<Sonneur> Ordre) : Evenement;
+
+/// <summary>Une action prévue en secret qui ne peut plus se faire au dévoilement : elle ne coûte rien.</summary>
+public sealed record PasManque(Sonneur Sonneur, ActionPrevue Action, string Raison) : Evenement;
+
+/// <summary>Un autre Sonneur est arrivé le premier auprès de cet habitant : celui-ci écoute, sans dépenser de souffle.</summary>
+public sealed record SonneurEcoute(Sonneur Sonneur, Habitant Habitant) : Evenement;
+
+/// <summary>Un Sonneur fouille la grève : la table pioche une carte de grève du lieu.</summary>
+public sealed record GreveFouillee(Sonneur Sonneur, Lieu Lieu) : Evenement;
+
+/// <summary>Le retournement de la nuit.</summary>
+public sealed record BasculeRevelee(Bascule Bascule) : Evenement;
+
+/// <summary>À la marée 7, la table tente le fragment en entier, en devinant ce qui manque. Quitte ou double.</summary>
+public sealed record DernierGlasTente(IReadOnlyList<Note> Notes, bool Juste) : Evenement;
+
+public sealed record VoeuAccompli(Joueur Joueur) : Evenement;
+
+/// <summary>Ce que cache un signe cette nuit. Seul celui qui tient la carte le lit.</summary>
+public sealed record SecretRevele(Signe Signe, string Texte) : Evenement;
+
+/// <summary>Un secret de carte dit à toute la table.</summary>
+public sealed record SecretPartage(string Texte) : Evenement;
+
+public sealed record NuitGagnee(int Maree) : Evenement;
+
+public sealed record NuitPerdue(int Maree) : Evenement;

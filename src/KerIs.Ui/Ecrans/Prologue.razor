@@ -1,0 +1,22 @@
+@* Le prologue, lu à voix haute : la légende de Kêr-Is, puis la nuit s'ouvre. *@
+@inherits EcranBase
+
+<section class="prologue">
+    <p class="consigne">@NumeroDeNuit</p>
+    <h1>@NomDeNuit</h1>
+    <div class="legende">
+        @foreach (var paragraphe in Nuit1.Prologue)
+        {
+            <p>@paragraphe</p>
+        }
+    </div>
+    <div class="ligne-boutons">
+        <button class="bouton discret" @onclick="Vm.ReecouterLePrologue">Réécouter</button>
+        <button class="bouton principal grand" @onclick="Vm.OuvrirLaNuit">Ouvrir la nuit</button>
+    </div>
+</section>
+
+@code {
+    private static string NumeroDeNuit => Nuit1.Titre.Split(" · ")[0];
+    private static string NomDeNuit => Nuit1.Titre.Split(" · ") is [_, var nom, ..] ? nom : Nuit1.Titre;
+}

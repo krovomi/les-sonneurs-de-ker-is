@@ -1,0 +1,19 @@
+{
+  "name": "Les Sonneurs de Kêr-Is",
+  "short_name": "Kêr-Is",
+  "description": "La table de jeu des Sonneurs de Kêr-Is, de 1 à 10 joueurs.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071a1b",
+  "theme_color": "#071a1b",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icone-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icone-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "icone-masque-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}

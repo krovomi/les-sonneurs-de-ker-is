@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KerIs.Domain/KerIs.Domain.csproj" />
+    <Project Path="src/KerIs.Application/KerIs.Application.csproj" />
+    <Project Path="src/KerIs.Infrastructure/KerIs.Infrastructure.csproj" />
+    <Project Path="src/KerIs.Presentation/KerIs.Presentation.csproj" />
+    <Project Path="src/KerIs.Ui/KerIs.Ui.csproj" />
+    <Project Path="src/KerIs.Web/KerIs.Web.csproj" />
+    <Project Path="src/KerIs.App/KerIs.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/KerIs.Domain.Tests/KerIs.Domain.Tests.csproj" />
+    <Project Path="tests/KerIs.Presentation.Tests/KerIs.Presentation.Tests.csproj" />
+  </Folder>
+  <Folder Name="/outils/">
+    <File Path="outils/preparer-pages.py" />
+    <File Path="outils/fabriquer-ios.sh" />
+    <File Path=".github/workflows/appli.yml" />
+  </Folder>
+</Solution>

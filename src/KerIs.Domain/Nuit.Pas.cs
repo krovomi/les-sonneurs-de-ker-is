@@ -1,0 +1,258 @@
+namespace KerIs.Domain;
+
+/// <summary>
+/// Le Pas. Tout le monde choisit en même temps et en secret, puis la tablette dévoile les choix et les joue à tour de rôle,
+/// une action de chaque Sonneur à la fois, en commençant par celui que désigne la marée.
+/// Les actions immédiates (Marcher, Parler…) restent disponibles : le dévoilement les appelle, et les tests aussi.
+/// </summary>
+public sealed partial class Nuit
+{
+    private readonly Dictionary<int, List<ActionPrevue>> _plans = [];
+    private readonly HashSet<int> _choisis = [];
+    private readonly HashSet<int> _ecouteCetteMaree = [];
+
+    /// <summary>Les actions qu'un Sonneur a prévues pour ce Pas. Personne d'autre ne les voit avant le dévoilement.</summary>
+    public IReadOnlyList<ActionPrevue> PlanDe(int sonneur) => _plans.TryGetValue(sonneur, out var p) ? p : [];
+
+    public bool AChoisi(int sonneur) => _choisis.Contains(sonneur);
+
+    public bool TousOntChoisi => Sonneurs.All(s => _choisis.Contains(s.Numero));
+
+    public int SoufflesPrevus(int sonneur) => PlanDe(sonneur).Sum(a => a.Cout);
+
+    /// <summary>Là où le Sonneur sera après ses marches prévues : c'est là qu'il pourra parler, ancrer ou fouiller.</summary>
+    public string LieuPrevu(int sonneur) => PlanDe(sonneur).LastOrDefault(a => a.Type == TypeAction.Marcher)?.Cible ?? SonneurDe(sonneur).LieuId;
+
+    /// <summary>L'ordre de la marée : à chaque marée, un autre Sonneur ouvre le dévoilement.</summary>
+    public IReadOnlyList<Sonneur> OrdreDeMaree()
+    {
+        var debut = (Math.Max(1, Maree) - 1) % Sonneurs.Count;
+        return [.. Sonneurs.Skip(debut), .. Sonneurs.Take(debut)];
+    }
+
+    /// <summary>Ajoute une action au plan secret d'un Sonneur. Seuls le coût et la cible sont vérifiés ; le reste se joue au dévoilement.</summary>
+    public IReadOnlyList<Evenement> Prevoir(int numero, TypeAction type, string cible = "")
+    {
+        Exiger(Phase.Pas);
+        var s = SonneurDe(numero);
+        if (_choisis.Contains(numero)) throw new KerIsException("deja_choisi", $"{s.Nom} a déjà choisi ses pas.");
+        switch (type)
+        {
+            case TypeAction.Marcher:
+                var l = LieuDe(cible);
+                if (LieuPrevu(numero) == l.Id) throw new KerIsException("deja_la", $"{s.Nom} sera déjà là : {l.Nom}.");
+                if (l.Englouti) throw new KerIsException("englouti", $"{l.Nom} est sous la mer.");
+                break;
+            case TypeAction.Fouiller:
+                cible = "";
+                break;
+            case TypeAction.Ecouter:
+                var ecoute = HabitantDe(cible);
+                if (!EstDuo(s)) throw new KerIsException("pas_de_duo", "Seule l'Oreille d'un duo écoute les habitants.");
+                if (PlanDe(numero).Any(a => a.Type == TypeAction.Ecouter)) throw new KerIsException("une_oreille", "L'Oreille n'écoute qu'une fois par marée.");
+                if (ecoute.LieuId != s.LieuId)
+                    throw new KerIsException("pas_ici", $"L'Oreille écoute là où vous êtes en début de marée : {ecoute.Nom} est {Grammaire.A(LieuDe(ecoute.LieuId).Nom)}.");
+                if (ecoute.Mefiance == 0) throw new KerIsException("confiance", $"{ecoute.Nom} ne se méfie déjà plus : il faut lui parler.");
+                break;
+            default:
+                var h = HabitantDe(cible);
+                if (h.LieuId != LieuPrevu(numero))
+                    throw new KerIsException("pas_ici", $"{h.Nom} est {Grammaire.A(LieuDe(h.LieuId).Nom)}. Prévoyez d'abord d'y marcher.");
+                break;
+        }
+        var cout = Actions.Cout(type);
+        if (SoufflesPrevus(numero) + cout > s.Souffles)
+            throw new KerIsException("souffle", $"{s.Nom} n'a plus assez de souffle pour {Actions.Verbe(type)}.");
+        if (!_plans.TryGetValue(numero, out var plan)) _plans[numero] = plan = [];
+        plan.Add(new ActionPrevue(type, cible));
+        return [];
+    }
+
+    /// <summary>Retire une action du plan, tant que le Sonneur n'a pas validé son choix.</summary>
+    public void Retirer(int numero, int index)
+    {
+        Exiger(Phase.Pas);
+        var s = SonneurDe(numero);
+        if (_choisis.Contains(numero)) throw new KerIsException("deja_choisi", $"{s.Nom} a déjà choisi ses pas.");
+        // Une marche retirée peut rendre la suite impossible : ce sera vérifié au dévoilement, sans rien coûter.
+        if (_plans.TryGetValue(numero, out var plan) && index >= 0 && index < plan.Count) plan.RemoveAt(index);
+    }
+
+    /// <summary>Le Sonneur valide ses pas. Quand le sablier est vide, la tablette valide pour ceux qui n'ont pas fini.</summary>
+    public IReadOnlyList<Evenement> ChoisirEnSecret(int numero)
+    {
+        Exiger(Phase.Pas);
+        var s = SonneurDe(numero);
+        if (!_choisis.Add(numero)) return [];
+        return [new PasChoisi(s)];
+    }
+
+    /// <summary>
+    /// Le dévoilement : l'Oreille de chaque duo écoute d'abord, puis chaque Sonneur joue une action à la fois, dans l'ordre de la marée.
+    /// Une action devenue impossible ne coûte rien. Deux Sonneurs sur le même habitant : le premier arrivé parle, l'autre écoute.
+    /// Ensuite le glas sonne avec les souffles qui restent.
+    /// </summary>
+    public IReadOnlyList<Evenement> Devoiler()
+    {
+        Exiger(Phase.Pas);
+        foreach (var s in Sonneurs) _choisis.Add(s.Numero);
+        var ordre = OrdreDeMaree();
+        var ev = new List<Evenement> { new PasDevoiles(ordre) };
+        var premiers = new Dictionary<string, int>();
+
+        foreach (var s in ordre)
+            foreach (var a in PlanDe(s.Numero).Where(a => a.Type == TypeAction.Ecouter))
+                ev.AddRange(Resoudre(s, a, premiers));
+
+        var tours = ordre.Select(s => PlanDe(s.Numero).Count(a => a.Type != TypeAction.Ecouter)).DefaultIfEmpty(0).Max();
+        for (var k = 0; k < tours && !Finie; k++)
+            foreach (var s in ordre)
+            {
+                var actions = PlanDe(s.Numero).Where(a => a.Type != TypeAction.Ecouter).ToList();
+                if (k < actions.Count) ev.AddRange(Resoudre(s, actions[k], premiers));
+                if (Finie) break;
+            }
+
+        _plans.Clear();
+        _choisis.Clear();
+        if (!Finie) ev.AddRange(SonnerLeGlas());
+        return Conclure(ev);
+    }
+
+    private IReadOnlyList<Evenement> Resoudre(Sonneur s, ActionPrevue a, Dictionary<string, int> premiers)
+    {
+        try
+        {
+            if (a.Type is TypeAction.Parler or TypeAction.Convaincre
+                && premiers.TryGetValue(a.Cible, out var premier) && premier != s.Numero
+                && HabitantDe(a.Cible) is { } occupe && occupe.LieuId == s.LieuId)
+                return [new SonneurEcoute(s, occupe)];
+
+            var ev = a.Type switch
+            {
+                TypeAction.Marcher => Marcher(s.Numero, a.Cible),
+                TypeAction.Parler => Parler(s.Numero, a.Cible),
+                TypeAction.Convaincre => Convaincre(s.Numero, a.Cible),
+                TypeAction.Ancrer => Ancrer(s.Numero, a.Cible),
+                TypeAction.Fouiller => Fouiller(s.Numero),
+                _ => Ecouter(s.Numero, a.Cible),
+            };
+            // L'Oreille écoute sans prendre la parole : seul celui qui parle ou convainc arrive « le premier ».
+            if (a.Type is TypeAction.Parler or TypeAction.Convaincre) premiers.TryAdd(a.Cible, s.Numero);
+            return ev;
+        }
+        catch (KerIsException e)
+        {
+            return [new PasManque(s, a, e.Message)];
+        }
+    }
+
+    // ------------------------------------------------------------------ Les actions, une à une
+
+    public IReadOnlyList<Evenement> Marcher(int numero, string lieuId)
+    {
+        Exiger(Phase.Pas);
+        var s = SonneurDe(numero);
+        var l = LieuDe(lieuId);
+        if (s.LieuId == l.Id) throw new KerIsException("deja_la", $"{s.Nom} est déjà là : {l.Nom}.");
+        if (l.Englouti) throw new KerIsException("englouti", $"{l.Nom} est sous la mer.");
+        Payer(s, 1);
+        s.LieuId = l.Id;
+        return [new SonneurMarche(s, l)];
+    }
+
+    /// <summary>Parler : la méfiance baisse d'un cran ; à zéro, l'habitant confie son souvenir le plus récent.</summary>
+    public IReadOnlyList<Evenement> Parler(int numero, string habitantId)
+    {
+        Exiger(Phase.Pas);
+        var (s, h) = Rencontre(numero, habitantId);
+        Payer(s, 1);
+        if (h.Mefiance > 0)
+        {
+            h.Mefiance--;
+            return Conclure([new MefianceBaisse(h)]);
+        }
+        return Conclure(Confier(h, h.PlusRecentDisponible!));
+    }
+
+    /// <summary>Convaincre : on lance les dés. Perle ou cloche, il confie son souvenir le plus ancien. Vague, l'eau monte.</summary>
+    public IReadOnlyList<Evenement> Convaincre(int numero, string habitantId)
+    {
+        Exiger(Phase.Pas);
+        var (s, h) = Rencontre(numero, habitantId);
+        Payer(s, 2);
+        var faces = Enumerable.Range(0, DesPour(h)).Select(_ => De.Lancer(_hasard)).ToList();
+        var ev = new List<Evenement> { new DesLances(h, faces) };
+        foreach (var f in faces.Where(f => f is FaceDe.Perle or FaceDe.Cloche))
+        {
+            if (h.PlusAncienDisponible is { } souvenir) ev.AddRange(Confier(h, souvenir));
+            if (f == FaceDe.Cloche) { Cloches++; _clocheAuxDes = true; ev.Add(new JetonCloche(Cloches)); }
+        }
+        foreach (var _ in faces.Where(f => f == FaceDe.Vague))
+        {
+            var lieu = LieuDe(h.LieuId);
+            var mouille = lieu.Eau > 0;
+            ev.AddRange(MonterEau(lieu));
+            if (mouille) ev.AddRange(MonterMaree(CauseMaree.Vague));
+            if (Finie) break;
+        }
+        return Conclure(ev);
+    }
+
+    /// <summary>Ancrer : une perle protège le prochain souvenir que la mer allait prendre.</summary>
+    public IReadOnlyList<Evenement> Ancrer(int numero, string habitantId)
+    {
+        Exiger(Phase.Pas);
+        var (s, h) = Rencontre(numero, habitantId);
+        var souvenir = h.ProchainOubli ?? throw new KerIsException("rien_a_ancrer", $"La mer ne menace aucun souvenir de {h.Nom}.");
+        if (Perles == 0) throw new KerIsException("perles", "Il ne reste plus de perle.");
+        Payer(s, 1);
+        Perles--;
+        souvenir.Etat = EtatSouvenir.Ancre;
+        return Conclure([new SouvenirAncre(h, souvenir)]);
+    }
+
+    /// <summary>Fouiller la grève du lieu : la table pioche une carte de grève, peut-être une carte noyée ou de braise.</summary>
+    public IReadOnlyList<Evenement> Fouiller(int numero)
+    {
+        Exiger(Phase.Pas);
+        var s = SonneurDe(numero);
+        var l = LieuDe(s.LieuId);
+        Payer(s, 1);
+        return [new GreveFouillee(s, l)];
+    }
+
+    /// <summary>L'Oreille d'un duo écoute un habitant du même lieu : sa méfiance baisse d'un cran, sans souffle. Une fois par marée.</summary>
+    public IReadOnlyList<Evenement> Ecouter(int numero, string habitantId)
+    {
+        Exiger(Phase.Pas);
+        var (s, h) = Rencontre(numero, habitantId);
+        if (!EstDuo(s)) throw new KerIsException("pas_de_duo", "Seule l'Oreille d'un duo écoute les habitants.");
+        if (_ecouteCetteMaree.Contains(numero)) throw new KerIsException("une_oreille", "L'Oreille n'écoute qu'une fois par marée.");
+        if (h.Mefiance == 0) throw new KerIsException("confiance", $"{h.Nom} ne se méfie déjà plus : il faut lui parler.");
+        _ecouteCetteMaree.Add(numero);
+        h.Mefiance--;
+        return Conclure([new MefianceBaisse(h)]);
+    }
+
+    /// <summary>Fin des pas : les souffles restants deviennent la réserve du glas.</summary>
+    public IReadOnlyList<Evenement> SonnerLeGlas()
+    {
+        Exiger(Phase.Pas);
+        SoufflesGardes = Sonneurs.Sum(s => s.Souffles);
+        foreach (var s in Sonneurs) { s.Souffles = 0; s.NoteOfferteJouee = false; }
+        _suite.Clear();
+        _plans.Clear();
+        _choisis.Clear();
+        Phase = Phase.Glas;
+        return [new GlasSonne(SoufflesGardes)];
+    }
+
+    private void OuvrirLePas()
+    {
+        _plans.Clear();
+        _choisis.Clear();
+        _ecouteCetteMaree.Clear();
+        Phase = Phase.Pas;
+    }
+}
