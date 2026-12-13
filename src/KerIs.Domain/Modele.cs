@@ -98,6 +98,9 @@ public sealed class Sonneur(int numero, string nom, Note noteDeNaissance, string
     public string LieuId { get; internal set; } = lieuId;
     public int Souffles { get; internal set; }
     public bool NoteOfferteJouee { get; internal set; }
+
+    /// <summary>Son pouvoir à lui, tiré au début de la nuit.</summary>
+    public Don Don { get; internal set; }
 }
 
 public enum FaceDe { Perle, Cloche, Ecume, Vague }

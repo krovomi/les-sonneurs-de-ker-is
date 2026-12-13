@@ -12,12 +12,14 @@ internal sealed class VoixEspion : IVoix
 
 public class TableTests
 {
-    private static (TableViewModel Table, VoixEspion Voix, MemoireVive Memoire) Table(int joueurs = 3, int graine = 7)
+    /// <summary>Une table à la troisième nuit de campagne, avec toutes les règles, sauf si l'on en demande une autre.</summary>
+    private static (TableViewModel Table, VoixEspion Voix, MemoireVive Memoire) Table(int joueurs = 3, int graine = 7, int nuit = Nuit.NuitDesSurprises)
     {
         var voix = new VoixEspion();
         var memoire = new MemoireVive();
         var table = new TableViewModel(new NuitService(new FabriqueConteur()), voix, memoire) { Graine = graine };
         table.ChoisirNombre(joueurs);
+        table.ChoisirNuit(nuit);
         return (table, voix, memoire);
     }
 
@@ -179,6 +181,7 @@ public class TableTests
                 else if (t.Ecran is Ecran.PasPassage or Ecran.PasChoix) await ToutValider(t);
                 else if (t.Ecran == Ecran.Devoilement) { await t.DevoilerAsync(); t.MonterAuClocher(); }
                 else if (t.Ecran == Ecran.Glas) await t.LaisserMonterAsync();
+                else if (t.Ecran == Ecran.DernierMot) await t.LaisserPartirAsync();
             }
             if (t.Ecran == Ecran.Glas) table = t;
         }
@@ -213,5 +216,54 @@ public class TableTests
         Assert.Equal(["Anne", "Brieuc"], suivante.Noms);
         Assert.Equal("llama3.2", suivante.IaModele);
         Assert.StartsWith("Conteur IA", suivante.ConteurChoisi);
+    }
+
+    [Fact]
+    public async Task La_premiere_nuit_saute_les_voeux_et_s_en_souvient()
+    {
+        var (table, _, memoire) = Table(nuit: 1);
+        Assert.Contains("Première nuit", table.ReglesDeLaNuit);
+        await table.CommencerAsync();
+        table.OuvrirLaNuit();
+
+        Assert.Equal(Ecran.Murmure, table.Ecran);
+        Assert.Empty(table.Voeux);
+        Assert.StartsWith("Pas de Bascule", table.TexteBascule);
+
+        var suivante = new TableViewModel(new NuitService(new FabriqueConteur()), new VoixEspion(), memoire);
+        await suivante.InitialiserAsync();
+        Assert.Equal(1, suivante.NuitDeLaCampagne);
+    }
+
+    [Fact]
+    public async Task Le_dernier_mot_part_tout_seul_quand_les_secondes_sont_ecoulees()
+    {
+        var table = await JusquAuPas();
+        while (table.Ecran != Ecran.DernierMot && table.Ecran != Ecran.Fin)
+        {
+            if (table.Ecran == Ecran.Murmure) await table.GarderMurmureAsync();
+            else if (table.Ecran is Ecran.PasPassage or Ecran.PasChoix) await ToutValider(table);
+            else if (table.Ecran == Ecran.Devoilement) { await table.DevoilerAsync(); table.MonterAuClocher(); }
+            else if (table.Ecran == Ecran.Glas) await table.LaisserMonterAsync();
+        }
+        Assert.Equal(Ecran.DernierMot, table.Ecran);
+        var mot = table.DernierMot!;
+        Assert.Equal(TableViewModel.SecondesDuDernierMot, table.SecondesDuMot);
+        Assert.Contains(table.Derniers, l => l.Texte.Contains(mot.Extrait));
+
+        for (var i = 0; i < TableViewModel.SecondesDuDernierMot; i++) await table.TicAsync();
+
+        Assert.NotEqual(Ecran.DernierMot, table.Ecran);
+        Assert.Equal(EtatSouvenir.Oublie, mot.Souvenir.Etat);
+    }
+
+    [Fact]
+    public async Task Chaque_sonneur_montre_son_don()
+    {
+        var table = await JusquAuPas();
+        var s = table.SonneurQuiChoisit!;
+
+        Assert.StartsWith(Dons.Titre(s.Don), TableViewModel.Don(s));
+        Assert.Equal(s.Don == Don.Veilleur, table.Vision(s) is not null);
     }
 }

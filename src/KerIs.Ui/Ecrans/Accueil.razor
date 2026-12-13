@@ -38,6 +38,20 @@
         <p class="aide">Les prénoms sont facultatifs. L'appli s'en souvient pour la prochaine nuit.</p>
     </section>
 
+    <section class="carte" aria-labelledby="titre-nuit">
+        <h2 id="titre-nuit">Quelle nuit de la campagne ?</h2>
+        <div class="cloches" role="radiogroup" aria-labelledby="titre-nuit">
+            @for (var i = 1; i <= Nuit.NuitDesSurprises; i++)
+            {
+                var nuit = i;
+                <button role="radio" aria-checked="@(Vm.NuitDeLaCampagne == nuit ? "true" : "false")"
+                        class="cloche-nombre @(Vm.NuitDeLaCampagne == nuit ? "choisie" : "")"
+                        @onclick="() => Vm.ChoisirNuit(nuit)">@(nuit == Nuit.NuitDesSurprises ? $"{nuit}+" : $"{nuit}")</button>
+            }
+        </div>
+        <p class="composition">@Vm.ReglesDeLaNuit</p>
+    </section>
+
     <section class="carte" aria-labelledby="titre-conteur">
         <h2 id="titre-conteur">Le conteur</h2>
         <p>@Vm.ConteurChoisi</p>

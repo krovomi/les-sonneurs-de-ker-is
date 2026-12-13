@@ -6,6 +6,8 @@
     <h1>@Vm.FinTitre</h1>
     <p class="fin-texte">@Vm.FinTexte</p>
 
+    @if (Vm.Voeux.Count > 0)
+    {
     <h2>Les vœux secrets</h2>
     <ul class="voeux">
         @foreach (var voeu in Vm.Voeux)
@@ -17,6 +19,7 @@
             </li>
         }
     </ul>
+    }
 
     <div class="ligne-boutons">
         <button class="bouton discret" @onclick="() => Vm.Ouvrir(Panneau.Recit)">Relire la nuit</button>

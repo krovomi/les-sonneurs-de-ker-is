@@ -25,6 +25,7 @@ public sealed partial class Nuit
 
     private IReadOnlyList<Evenement> Conclure(IReadOnlyList<Evenement> ev)
     {
+        if (!AvecVoeux) return ev;
         var nouveaux = Joueurs.Where(j => !j.Accompli && VoeuReussi(j.Voeu)).ToList();
         if (nouveaux.Count == 0) return ev;
         foreach (var j in nouveaux) j.Accompli = true;

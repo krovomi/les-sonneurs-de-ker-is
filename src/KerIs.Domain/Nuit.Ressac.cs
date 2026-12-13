@@ -28,6 +28,7 @@ public sealed partial class Nuit
     /// <summary>
     /// Fin du glas : le ressac. Une carte est tirée, la marée bouge, puis la mer prend des souvenirs :
     /// en Calme, seulement aux habitants dont le lieu a de l'eau ; en Houle et en Tempête, à tous.
+    /// Avant l'oubli, un habitant menacé dit son dernier mot : la table répond avec <see cref="RepondreAuDernierMot"/>.
     /// Au troisième Ressac, la Bascule arrive si elle n'est pas déjà venue.
     /// </summary>
     public IReadOnlyList<Evenement> LaisserMonterLaMaree()
@@ -76,16 +77,69 @@ public sealed partial class Nuit
             case TypeRessac.Brume: _brume = true; break;
             case TypeRessac.ClochesSousLeau: _bonusSouffles = 1; break;
         }
-        foreach (var h in Habitants)
+        _paquetDuRessac = paquet;
+
+        // Le dernier mot : un des habitants que la mer menace dit une dernière fois le début de ce qu'il va perdre.
+        // La table a quelques secondes pour le sauver d'une perle. S'il ne reste plus de perle, la mer passe sans rien dire.
+        var menaces = Menaces(paquet);
+        if (DernierMotEnJeu && menaces.Count > 0 && Perles > 0)
         {
-            if (paquet == PaquetRessac.Calme && LieuDe(h.LieuId).Eau == 0) continue;
-            if (h.ProchainOubli is not { } s) continue;
+            var h = menaces[_hasard.Tirer(menaces.Count)];
+            DernierMotEnCours = new DernierMot(h, h.ProchainOubli!, Debut(h.ProchainOubli!.Texte));
+            Phase = Phase.DernierMot;
+            ev.Add(DernierMotEnCours);
+            return Conclure(ev);
+        }
+        ev.AddRange(FinirLeRessac());
+        return Conclure(ev);
+    }
+
+    /// <summary>Pour les tests d'une autre règle : le ressac passe sans dernier mot.</summary>
+    internal bool DernierMotEnJeu { get; set; } = true;
+
+    /// <summary>Le dernier mot qui attend la réponse de la table, pendant la phase du même nom.</summary>
+    public DernierMot? DernierMotEnCours { get; private set; }
+
+    /// <summary>
+    /// La table répond au dernier mot : une perle le sauve (le souvenir est ancré, la mer prendra le suivant),
+    /// sinon il part avec les autres. Puis la mer prend ses souvenirs et la marée suivante s'ouvre.
+    /// </summary>
+    public IReadOnlyList<Evenement> RepondreAuDernierMot(bool sauver)
+    {
+        Exiger(Phase.DernierMot);
+        var (h, souvenir) = (DernierMotEnCours!.Habitant, DernierMotEnCours.Souvenir);
+        DernierMotEnCours = null;
+        var ev = new List<Evenement>();
+        if (sauver && Perles > 0 && souvenir.Etat == EtatSouvenir.Present)
+        {
+            Perles--;
+            souvenir.Etat = EtatSouvenir.Ancre;
+            ev.Add(new SouvenirSauve(h, souvenir));
+        }
+        else ev.Add(new DernierMotPerdu(h));
+        ev.AddRange(FinirLeRessac());
+        return Conclure(ev);
+    }
+
+    private PaquetRessac _paquetDuRessac;
+
+    /// <summary>Les habitants qui vont oublier à ce ressac : en Calme, seulement ceux qui ont les pieds dans l'eau.</summary>
+    private List<Habitant> Menaces(PaquetRessac paquet) => Habitants
+        .Where(h => h.ProchainOubli is not null && (paquet != PaquetRessac.Calme || LieuDe(h.LieuId).Eau > 0))
+        .ToList();
+
+    private IReadOnlyList<Evenement> FinirLeRessac()
+    {
+        var ev = new List<Evenement>();
+        foreach (var h in Menaces(_paquetDuRessac))
+        {
+            var s = h.ProchainOubli!;
             s.Etat = EtatSouvenir.Oublie;
             s.OublieAuRessac = _nbRessacs;
             ev.Add(new SouvenirOublie(h, s));
         }
-        if (!BasculeFaite && _nbRessacs >= RessacDeLaBascule) ev.AddRange(Basculer());
+        if (AvecBascule && !BasculeFaite && _nbRessacs >= RessacDeLaBascule) ev.AddRange(Basculer());
         ev.AddRange(OuvrirMaree());
-        return Conclure(ev);
+        return ev;
     }
 }

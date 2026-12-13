@@ -55,7 +55,7 @@
                             {
                                 var vers = lieu.Id;
                                 <button class="bouton petit discret" @onclick="() => Vm.Prevoir(TypeAction.Marcher, vers)">
-                                    <svg aria-hidden="true"><use href="#sym-pas" /></svg>Marcher ici
+                                    <svg aria-hidden="true"><use href="#sym-pas" /></svg>@(Vm.CoutDeMarche == 0 ? "Marcher ici, offert" : "Marcher ici")
                                 </button>
                             }
                         </header>
@@ -108,6 +108,11 @@
             </div>
 
             <aside class="plan" aria-labelledby="titre-plan">
+                <p class="don"><strong>@Dons.Titre(sonneur.Don)</strong> : @Dons.Texte(sonneur.Don)</p>
+                @if (Vm.Vision(sonneur) is { } vision)
+                {
+                    <blockquote class="secret vision">@vision</blockquote>
+                }
                 <h2 id="titre-plan">Vos pas prévus</h2>
                 <p class="trajet">Départ : @n.LieuDe(sonneur.LieuId).Nom. Arrivée : @Vm.LieuPrevu(sonneur).</p>
                 @{

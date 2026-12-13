@@ -422,3 +422,15 @@ svg.souffle.pris { stroke: rgba(141, 166, 160, .32); }
   .revelation li { animation: none; opacity: 1; }
   .cloche-note svg, .sablier-reste { transition: none; }
 }
+
+/* Les dons des Sonneurs, la vision du Veilleur et le dernier mot au ressac. */
+.don { font-family: var(--recit); font-size: 1.05rem; line-height: 1.55; color: var(--nacre, #efe6d3); }
+.don strong { color: var(--laiton-clair); }
+.dons ul { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; gap: .5rem; }
+.dons li { font-family: var(--recit); line-height: 1.5; }
+.vision { font-size: 1rem; }
+.sablier-mot {
+  font-family: var(--titre, inherit); font-size: 3rem; line-height: 1; text-align: center; margin: .5rem 0 1rem;
+  color: var(--laiton-clair);
+}
+.sablier-mot.presse { color: var(--safran-clair); }

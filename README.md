@@ -40,6 +40,9 @@ Dans un navigateur, le service d'IA doit accepter les appels venant d'une page w
 ## Ce que contient la version 0.1
 
 - La **nuit 1** complète, de 1 à 10 joueurs (en duos dès 6 joueurs) : le prologue raconté, les vœux secrets, les murmures, le Pas joué en secret (la tablette passe de main en main, sablier de 90 à 45 secondes selon le nombre de Sonneurs) puis le dévoilement, le Ressac en trois paquets (Calme, Houle, Tempête), la Bascule au troisième Ressac, le glas et le Dernier Glas.
+- **Un don par Sonneur**, tiré au hasard : le Veilleur, la Brodeuse, le Passeur, la Chanteuse et le Pêcheur.
+- **Le dernier mot** au Ressac : un habitant menacé dit le début de son souvenir, la table a 10 secondes pour le sauver d'une perle.
+- **Les trois premières nuits** de campagne : la nuit 1 sans vœux, sans Bascule ni Dernier Glas ; les vœux à la nuit 2 ; toutes les règles dès la nuit 3 (« 3+ » à l'accueil). Une nuit gagnée fait passer à la suivante.
 - Les signes sous l'encre des cartes noyées et de braise : chaque grève fouillée donne une lecture, on touche le signe apparu, l'appli dit le secret de la nuit.
 - Les **règles en 2 minutes** et les **règles détaillées**, dans l'appli.
 - La voix du conteur, la mémoire des réglages, l'écran qui reste allumé pendant la partie.

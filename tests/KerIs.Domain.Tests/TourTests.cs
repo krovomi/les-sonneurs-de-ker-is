@@ -7,7 +7,7 @@ public class TourTests
     {
         var hasard = new HasardScripte();
         avant?.Invoke(hasard);
-        var nuit = new Nuit(Enumerable.Range(1, joueurs).Select(i => $"J{i}").ToList(), hasard);
+        var nuit = new Nuit(Enumerable.Range(1, joueurs).Select(i => $"J{i}").ToList(), hasard).Neutre();
         nuit.Commencer();
         while (nuit.Phase == Phase.Murmures) nuit.RecevoirMurmure(garder: false);
         return (nuit, hasard);
@@ -34,7 +34,7 @@ public class TourTests
     [InlineData(10, 5)]
     public void Le_nombre_de_sonneurs_suit_le_nombre_de_joueurs(int joueurs, int sonneurs)
     {
-        var nuit = new Nuit(Enumerable.Repeat("", joueurs).ToList(), new HasardScripte());
+        var nuit = new Nuit(Enumerable.Repeat("", joueurs).ToList(), new HasardScripte()).Neutre();
 
         Assert.Equal(sonneurs, nuit.Sonneurs.Count);
         Assert.Equal(joueurs, nuit.Joueurs.Count);
@@ -44,7 +44,7 @@ public class TourTests
     [Fact]
     public void De_6_a_10_joueurs_on_joue_en_duos_et_le_dernier_seul_si_le_compte_est_impair()
     {
-        var nuit = new Nuit(["Anne", "Brieuc", "Cléo", "Dewi", "Enora", "Fañch", "Gaël"], new HasardScripte());
+        var nuit = new Nuit(["Anne", "Brieuc", "Cléo", "Dewi", "Enora", "Fañch", "Gaël"], new HasardScripte()).Neutre();
 
         Assert.Equal("Anne et Brieuc", nuit.Sonneurs[0].Nom);
         Assert.Equal("Gaël", nuit.Sonneurs[3].Nom);
