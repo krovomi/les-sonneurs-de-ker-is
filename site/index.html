@@ -14,6 +14,8 @@
 <meta property="og:description" content="Chaque marée, la ville oublie. Installez la table de jeu en un geste.">
 <meta property="og:image" content="{{SITE}}jouer/icone-512.png">
 <style>
+@font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-display: swap; src: url("polices/cormorant-garamond-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 700; font-display: swap; src: url("polices/cormorant-garamond-latin-700-normal.woff2") format("woff2"); }
 @font-face { font-family: "Cormorant Unicase"; font-weight: 500; font-display: swap; src: url("polices/cormorant-unicase-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "Cormorant Unicase"; font-weight: 700; font-display: swap; src: url("polices/cormorant-unicase-latin-700-normal.woff2") format("woff2"); }
 @font-face { font-family: "Alegreya"; font-weight: 400; font-style: italic; font-display: swap; src: url("polices/alegreya-latin-400-italic.woff2") format("woff2"); }
@@ -28,6 +30,7 @@
   --nacre: #efe6d3; --brume: #9fb7b0; --verre: #8fd3c1;
   --titre: "Cormorant Unicase", "Cormorant Garamond", Georgia, serif;
   --recit: "Alegreya", Georgia, serif;
+  --gravure: "Cormorant Garamond", Georgia, serif;
   --ui: "Alegreya Sans", "Segoe UI", Roboto, system-ui, sans-serif;
   --plaque: linear-gradient(180deg, #f7df9a 0%, #dcb55e 42%, #b98a35 100%);
   /* largeur du logo, et l'échelle d'une unité de son dessin (640 unités de large) */
@@ -145,6 +148,30 @@ ol.etapes > li::before {
 footer { padding: 2rem 1.25rem calc(2rem + env(safe-area-inset-bottom)); text-align: center; color: var(--brume); font-size: .92rem; background: #071c1d; }
 footer p { max-width: 70ch; margin: .35rem auto; }
 
+/* ---------- Même habillage que la table de jeu : cadre de l'écrin, carte marine, titres gravés, plaques à coins de laiton */
+body::before {
+  content: ""; position: fixed; inset: 8px; z-index: 50; pointer-events: none; border-radius: 14px;
+  border: 2px solid rgba(212, 169, 79, .55);
+  box-shadow: inset 0 0 0 4px rgba(7, 26, 27, .9), inset 0 0 0 5px rgba(212, 169, 79, .22), 0 0 0 8px #040f10;
+}
+main {
+  background:
+    radial-gradient(130% 90% at 50% 30%, rgba(7, 26, 27, 0) 55%, rgba(2, 9, 9, .8) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cg fill='none' stroke='%238fd3c1' stroke-opacity='.07' stroke-width='.8'%3E%3Cpath d='M320 320L0 0M320 320L640 0M320 320L0 640M320 320L640 640M320 320H0M320 320H640M320 320V0M320 320V640M320 320L0 180M320 320L640 460M320 320L180 0M320 320L460 640M320 320L0 460M320 320L640 180M320 320L460 0M320 320L180 640'/%3E%3Ccircle cx='320' cy='320' r='120'/%3E%3Ccircle cx='320' cy='320' r='122' stroke-dasharray='2 6'/%3E%3C/g%3E%3C/svg%3E") center top / 640px 640px,
+    linear-gradient(var(--fond), #071c1d 70%);
+}
+h2 { font-family: var(--gravure); letter-spacing: .005em; }
+.appareil > summary { font-family: var(--gravure); font-size: 1.4rem; }
+.ici, .partage {
+  --coin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46' viewBox='0 0 46 46'%3E%3Cg fill='none' stroke='%23d4a94f' stroke-width='1.6'%3E%3Cpath d='M2 30V2h28'/%3E%3Cpath d='M8 22V8h14' stroke-opacity='.6'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23d4a94f'/%3E%3C/g%3E%3C/svg%3E");
+  position: relative; border-radius: 18px; padding: clamp(1.6rem, 3.5vw, 2.3rem);
+  background: var(--coin) left 10px top 10px / 40px no-repeat, radial-gradient(120% 80% at 50% 0%, rgba(212, 169, 79, .1), rgba(212, 169, 79, 0) 60%), linear-gradient(180deg, rgba(14, 47, 46, .96), rgba(7, 26, 27, .97));
+  border-color: rgba(212, 169, 79, .5);
+  box-shadow: inset 0 0 0 6px rgba(7, 26, 27, .85), inset 0 0 0 7px rgba(212, 169, 79, .25), 0 30px 80px rgba(0, 0, 0, .55);
+}
+.ici::after, .partage::after { content: ""; position: absolute; right: 10px; top: 10px; width: 40px; height: 40px; background: var(--coin) center / 40px no-repeat; transform: scaleX(-1); pointer-events: none; }
+.qr { box-shadow: 0 0 0 3px var(--nuit), 0 0 0 5px var(--laiton), 0 0 40px rgba(212, 169, 79, .2); }
+@media (max-width: 760px) { body::before { inset: 4px; } }
 @media (prefers-reduced-motion: reduce) { .maree { animation: none; } .appareil > summary::after { transition: none; } }
 </style>
 </head>

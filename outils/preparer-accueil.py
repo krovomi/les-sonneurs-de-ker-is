@@ -20,6 +20,8 @@ RACINE = pathlib.Path(__file__).resolve().parent.parent
 SPRITES = RACINE / "src" / "KerIs.Ui" / "Sprites.cs"
 POLICES = RACINE / "src" / "KerIs.Ui" / "wwwroot" / "fonts"
 POLICES_UTILES = [
+    "cormorant-garamond-latin-600-normal.woff2",
+    "cormorant-garamond-latin-700-normal.woff2",
     "cormorant-unicase-latin-500-normal.woff2",
     "cormorant-unicase-latin-700-normal.woff2",
     "alegreya-latin-400-italic.woff2",
