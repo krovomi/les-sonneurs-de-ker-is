@@ -46,7 +46,7 @@ public class ConteurTests
         var ouverture = await service.CommencerAsync(["Anne"], graine: 7);
         Assert.Equal(Nuit1.Ouverture, ouverture.Single().Texte);
 
-        await service.RecevoirMurmureAsync(garder: false);
+        await service.RecevoirMurmureAsync(garder: true);
         await service.MarcherAsync(1, "quai");
         var lignes = await service.ParlerAsync(1, "mael");
 
@@ -178,7 +178,7 @@ public class ConteurTests
 
         var lignes = await conteur.RaconterAsync([new MareeMonte(2, CauseMaree.Vague)], nuit);
 
-        Assert.Equal("La vague frappe la digue. La marée monte à 2.", lignes.Single());
+        Assert.Equal("La vague frappe la digue. Une fois. La marée monte à 2…", lignes.Single());
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public class ConteurTests
 
         var lignes = await conteur.RaconterAsync([new MareeMonte(2, CauseMaree.Vague)], nuit);
 
-        Assert.Equal("La vague frappe la digue. La marée monte à 2.", lignes.Single());
+        Assert.Equal("La vague frappe la digue. Une fois. La marée monte à 2…", lignes.Single());
     }
 
     [Theory]

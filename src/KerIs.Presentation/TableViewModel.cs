@@ -10,7 +10,7 @@ public enum Ecran { Accueil, Prologue, Voeux, Murmure, PasPassage, PasChoix, Dev
 public enum Panneau { Aucun, Recit, Carnet, Signes, Regles }
 
 /// <summary>Une action proposée pendant le choix secret.</summary>
-public sealed record OptionAction(TypeAction Type, string Cible, string Libelle, int Cout, bool Possible);
+public sealed record OptionAction(TypeAction Type, string Cible, string Libelle, int Cout, bool Possible, int Souvenir = -1);
 
 /// <summary>Une action déjà prévue dans le plan secret, avec sa place pour pouvoir la retirer.</summary>
 public sealed record PasPrevu(int Index, string Libelle, int Cout);
@@ -28,7 +28,14 @@ public sealed record PageDeCarnet(string Habitant, string Texte, string? Dementi
 /// </summary>
 public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire memoire)
 {
+    /// <summary>Le sablier d'un Sonneur seul ou à deux. La tablette passe de main en main : plus on est de Sonneurs, plus il est court.</summary>
     public const int SecondesDuSablier = 90;
+
+    /// <summary>90 secondes à un ou deux Sonneurs, 60 à trois, 45 à quatre ou cinq : le Pas de toute la table tient en 3 minutes.</summary>
+    public static int SablierPour(int sonneurs) => sonneurs switch { <= 2 => SecondesDuSablier, 3 => 60, _ => 45 };
+
+    /// <summary>La durée du sablier pour cette nuit.</summary>
+    public int DureeDuSablier => SablierPour(Nuit?.Sonneurs.Count ?? 1);
     public const string CleUrl = "keris.ia.url", CleModele = "keris.ia.modele", CleCle = "keris.ia.cle";
     public const string CleVoix = "keris.voix", CleNoms = "keris.noms", CleNombre = "keris.joueurs";
 
@@ -58,7 +65,7 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
         get
         {
             var n = NombreDeJoueurs;
-            if (n < Nuit.SeuilDesDuos) return n == 1 ? "1 joueur, 1 Sonneur, 5 souffles par marée." : $"{n} joueurs, {n} Sonneurs, {Nuit.SoufflesParMaree(n)} souffles chacun par marée.";
+            if (n < Nuit.SeuilDesDuos) return n == 1 ? $"1 joueur, 1 Sonneur, {Nuit.SoufflesParMaree(1)} souffles par marée." : $"{n} joueurs, {n} Sonneurs, {Nuit.SoufflesParMaree(n)} souffles chacun par marée.";
             var sonneurs = Nuit.SonneursPour(n);
             var seul = n % 2 == 1 ? " et 1 Sonneur seul" : "";
             return $"{n} joueurs : {n / 2} duos{seul}, soit {sonneurs} Sonneurs à {Nuit.SoufflesParMaree(sonneurs)} souffles.";
@@ -136,7 +143,7 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
     } : "";
 
     public string TexteBascule => Nuit is { } n
-        ? n.BasculeFaite ? $"Bascule : {n.Bascule.Titre}" : $"La Bascule viendra à la marée {Nuit.MareeDeLaBascule}"
+        ? n.BasculeFaite ? $"Bascule : {n.Bascule.Titre}" : "La Bascule viendra au troisième Ressac, ou avant si la marée atteint 5"
         : "";
 
     public string Reserves => Nuit is { } n
@@ -241,14 +248,14 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
     {
         var n = Nuit!;
         return n.OreilleDe(s) is { } oreille
-            ? $"{n.PasDe(s).Nom} est le Pas : où aller, que fouiller, quoi ancrer. {oreille.Nom} est l'Oreille : qui écouter, à qui parler, qui convaincre."
+            ? $"{n.PasDe(s).Nom} est le Pas : il tient la tablette, choisit où aller, que fouiller, quoi ancrer. {oreille.Nom} est l'Oreille : qui écouter, à qui parler, qui convaincre."
             : $"{s.Nom} choisit seul ses pas.";
     }
 
     public void PretAChoisir()
     {
         if (SonneurQuiChoisit is null) return;
-        SecondesRestantes = SecondesDuSablier;
+        SecondesRestantes = DureeDuSablier;
         Erreur = null;
         Ecran = Ecran.PasChoix;
         Notifier();
@@ -267,11 +274,11 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
         return a.Type switch
         {
             TypeAction.Marcher => $"Marcher jusqu'{Grammaire.A(n.LieuDe(a.Cible).Nom)}",
-            TypeAction.Parler => $"Parler à {Qui()}",
-            TypeAction.Convaincre => $"Convaincre {Qui()} aux dés",
-            TypeAction.Ancrer => $"Ancrer un souvenir de {Qui()}",
+            TypeAction.Parler => $"Parler {Grammaire.A(Qui())}",
+            TypeAction.Convaincre => $"Convaincre {Grammaire.Dans(Qui())} aux dés",
+            TypeAction.Ancrer => a.Souvenir >= 0 ? $"Ancrer le {Rang(a.Souvenir)} souvenir {Grammaire.De(Qui())}" : $"Ancrer un souvenir {Grammaire.De(Qui())}",
             TypeAction.Fouiller => "Fouiller la grève",
-            _ => $"L'Oreille écoute {Qui()}",
+            _ => $"L'Oreille écoute {Grammaire.Dans(Qui())}",
         };
     }
 
@@ -295,15 +302,24 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
         if (h.LieuId != n.LieuPrevu(s.Numero) || h.Restants == 0) return options;
         options.Add(new(TypeAction.Parler, h.Id, "Parler", 1, reste >= 1));
         var des = n.DesPour(h);
-        options.Add(new(TypeAction.Convaincre, h.Id, $"Convaincre, {des} dé{S(des)}", 2, reste >= 2));
-        if (h.ProchainOubli is not null) options.Add(new(TypeAction.Ancrer, h.Id, "Ancrer", 1, reste >= 1 && n.Perles > 0));
+        var requis = Nuit.SuccesRequis(h);
+        options.Add(new(TypeAction.Convaincre, h.Id, $"Convaincre : {des} dé{S(des)}, {requis} succès", 2, reste >= 2));
+        // Une perle par souvenir encore menacé : on choisit lequel protéger, du plus ancien (1er) au plus récent (5e).
+        foreach (var souvenir in h.Souvenirs.Where(x => x.Etat == EtatSouvenir.Present))
+        {
+            var dejaPrevu = n.PlanDe(s.Numero).Any(a => a.Type == TypeAction.Ancrer && a.Cible == h.Id && a.Souvenir == souvenir.Index);
+            options.Add(new(TypeAction.Ancrer, h.Id, $"Ancrer le {Rang(souvenir.Index)}", 1, !dejaPrevu && reste >= 1 && n.Perles > 0, souvenir.Index));
+        }
         return options;
     }
 
-    public void Prevoir(TypeAction type, string cible = "")
+    /// <summary>« 1er », « 2e »… : la place d'un souvenir, du plus ancien au plus récent.</summary>
+    public static string Rang(int index) => index == 0 ? "1er" : $"{index + 1}e";
+
+    public void Prevoir(TypeAction type, string cible = "", int souvenir = -1)
     {
         if (SonneurQuiChoisit is not { } s) return;
-        try { service.Prevoir(s.Numero, type, cible); Erreur = null; }
+        try { service.Prevoir(s.Numero, type, cible, souvenir); Erreur = null; }
         catch (KerIsException e) { Erreur = e.Message; }
         Notifier();
     }
@@ -386,8 +402,14 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
     public Signe? SigneLu { get; private set; }
     public string? SecretLu { get; private set; }
 
-    /// <summary>On peut lire un signe dès que la nuit est ouverte, sauf pendant un choix secret ou un murmure affiché.</summary>
-    public bool SignesPossibles => Nuit is { Finie: false } && Ecran is Ecran.Murmure or Ecran.PasPassage or Ecran.Devoilement or Ecran.Glas && !MurmureVisible;
+    /// <summary>Signes que la table peut encore lire : un par grève fouillée.</summary>
+    public int Lectures => Nuit?.LecturesDeSignes ?? 0;
+
+    /// <summary>
+    /// On peut lire un signe quand la table a fouillé la grève (une lecture par fouille), sauf pendant un choix secret ou un murmure affiché.
+    /// </summary>
+    public bool SignesPossibles => Nuit is { Finie: false } && Lectures > 0
+                                   && Ecran is Ecran.Murmure or Ecran.PasPassage or Ecran.Devoilement or Ecran.Glas && !MurmureVisible;
 
     public void LireSigne(Signe signe)
     {

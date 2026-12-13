@@ -9,11 +9,19 @@ public sealed partial class Nuit
     private readonly Dictionary<Signe, int> _decalageSignes;
     private readonly Dictionary<Signe, HashSet<string>> _ditsParSigne = [];
 
-    /// <summary>Ce que le signe cache maintenant. Seul celui qui tient la carte le lit ; il choisit ensuite de le dire ou non.</summary>
+    /// <summary>Signes que la table a le droit de lire : un par grève fouillée.</summary>
+    public int LecturesDeSignes { get; internal set; }
+
+    /// <summary>
+    /// Ce que le signe cache maintenant. Il faut avoir fouillé la grève : chaque fouille donne une lecture.
+    /// Seul celui qui tient la carte le lit ; il choisit ensuite de le dire ou non.
+    /// </summary>
     public IReadOnlyList<Evenement> LireSigne(Signe signe)
     {
         if (Phase is Phase.Preparation) throw new KerIsException("phase", "La nuit n'a pas commencé.");
         if (Finie) throw new KerIsException("phase", "La nuit est finie.");
+        if (LecturesDeSignes == 0) throw new KerIsException("pas_de_carte", "Aucune carte à lire : fouillez d'abord la grève pendant le Pas.");
+        LecturesDeSignes--;
         if (!_ditsParSigne.TryGetValue(signe, out var dits)) _ditsParSigne[signe] = dits = [];
         var faits = SecretsPossibles();
         var depart = _decalageSignes[signe] + dits.Count;
@@ -38,7 +46,7 @@ public sealed partial class Nuit
         var faits = new List<string>();
         if (!BasculeFaite) faits.Add(Bascule.Indice);
         faits.AddRange(Habitants.SelectMany(h => h.Souvenirs.Where(s => s.Rang is not null && s.Disponible && s.Etat != EtatSouvenir.Livre)
-            .Select(s => $"La note que garde {h.Nom} est la {OrdinalFeminin(s.Rang!.Value)} du fragment.")));
+            .Select(s => $"La note que garde {Grammaire.Dans(h.Nom)} est la {OrdinalFeminin(s.Rang!.Value)} du fragment.")));
         faits.AddRange(IndicesDeNotes());
         faits.AddRange(IndicesDOubli());
         faits.AddRange(IndicesDeLiens());

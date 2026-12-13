@@ -181,12 +181,17 @@ public class TourTests
     [Fact]
     public void Fouiller_la_greve_coute_un_souffle()
     {
-        var (nuit, _) = Ouvrir(1); // 5 souffles
+        var (nuit, _) = Ouvrir(1); // 6 souffles
+        Assert.Equal("pas_de_carte", Refus(() => nuit.LireSigne(Signe.Cle)).Code);
 
         var ev = nuit.Fouiller(1);
 
         Assert.Equal("cathedrale", Assert.IsType<GreveFouillee>(Assert.Single(ev)).Lieu.Id);
-        Assert.Equal(4, nuit.SonneurDe(1).Souffles);
+        Assert.Equal(5, nuit.SonneurDe(1).Souffles);
+        Assert.Equal(1, nuit.LecturesDeSignes);
+        nuit.LireSigne(Signe.Cle);
+        Assert.Equal(0, nuit.LecturesDeSignes);
+        Assert.Equal("pas_de_carte", Refus(() => nuit.LireSigne(Signe.Cle)).Code);
     }
 
     // ------------------------------------------------------------------ Les trois paquets du ressac
@@ -220,7 +225,40 @@ public class TourTests
 
         Assert.IsType<MareeTient>(ev[0]);
         Assert.Equal(1, nuit.Maree);
-        Assert.Equal(7, ev.OfType<SouvenirOublie>().Count());
+        Assert.Equal(2, ev.OfType<SouvenirOublie>().Count()); // tirée en Calme : le Port et la Grande Écluse
+    }
+
+    [Fact]
+    public void La_grande_maree_mouille_les_lieux_deja_mouilles_et_s_arrete_a_7()
+    {
+        var (nuit, _) = Ouvrir(3);
+        while (nuit.Maree < 6) Ressac(nuit);
+        var eauPort = nuit.LieuDe("port").Eau;
+        nuit.SonnerLeGlas();
+        nuit.PoserSurLeRessac(Nuit1.Ressacs().First(c => c.Type == TypeRessac.GrandeMaree));
+
+        nuit.LaisserMonterLaMaree();
+
+        Assert.Equal(Nuit.MareeDuDernierGlas, nuit.Maree);
+        Assert.False(nuit.Finie);
+        Assert.True(nuit.LieuDe("port").Eau > eauPort || nuit.LieuDe("port").Englouti);
+    }
+
+    [Fact]
+    public void Les_roles_et_l_ordre_tournent_a_chaque_maree_meme_quand_la_maree_tient()
+    {
+        var (nuit, _) = Ouvrir(6);
+        var duo = nuit.Sonneurs[0];
+        var pas = nuit.PasDe(duo).Nom;
+        var ouvreur = nuit.OrdreDeMaree()[0].Numero;
+        nuit.SonnerLeGlas();
+        nuit.PoserSurLeRessac(Nuit1.Ressacs().First(c => c.Type == TypeRessac.Accalmie));
+
+        nuit.LaisserMonterLaMaree();
+
+        Assert.Equal(1, nuit.Maree);
+        Assert.NotEqual(pas, nuit.PasDe(duo).Nom);
+        Assert.NotEqual(ouvreur, nuit.OrdreDeMaree()[0].Numero);
     }
 
     [Fact]
@@ -243,15 +281,17 @@ public class TourTests
     // ------------------------------------------------------------------ La Bascule
 
     [Fact]
-    public void Bascule_un_habitant_a_menti_et_deux_notes_echangent_leur_place()
+    public void Bascule_un_habitant_a_menti_et_le_vrai_ordre_vaut_des_le_debut()
     {
-        var (nuit, _) = Ouvrir(3); // le hasard à zéro tire le menteur : Gwen
+        var (nuit, _) = Ouvrir(3); // le hasard à zéro tire le menteur : Gwen, qui a échangé sa place avec Maël
         Assert.Equal(TypeBascule.Menteur, nuit.Bascule.Type);
+        Assert.Equal([Note.Re, Note.Sol, Note.La, Note.Do, Note.Re], nuit.Fragment.Notes);
+        Assert.Null(nuit.HabitantDe("gwen").Souvenirs[2].Dementi);
         var ev = new List<Evenement>();
 
         while (!nuit.BasculeFaite) ev.AddRange(Ressac(nuit));
 
-        Assert.Equal(Nuit.MareeDeLaBascule, nuit.Maree);
+        Assert.Equal(1 + Nuit.RessacDeLaBascule, nuit.Maree); // au troisième Ressac
         Assert.Contains(ev, e => e is BasculeRevelee);
         Assert.Equal([Note.Re, Note.Sol, Note.La, Note.Do, Note.Re], nuit.Fragment.Notes);
         Assert.NotNull(nuit.HabitantDe("gwen").Souvenirs[2].Dementi);
@@ -269,7 +309,7 @@ public class TourTests
         while (!nuit.BasculeFaite) Ressac(nuit);
 
         Assert.DoesNotContain(nuit.Habitants.SelectMany(h => h.Souvenirs), s => s.Etat == EtatSouvenir.Ancre);
-        Assert.Equal(EtatSouvenir.Oublie, guenole.Souvenirs[0].Etat); // la mer l'a pris dans la foulée
+        Assert.Equal(EtatSouvenir.Present, guenole.Souvenirs[0].Etat); // la perle est perdue : la mer pourra le prendre
         Assert.Equal(EtatSouvenir.Present, guenole.Souvenirs[1].Etat);
         Assert.Equal(Habitant.MefianceMax, guenole.Mefiance);
     }
@@ -282,8 +322,8 @@ public class TourTests
 
         while (!nuit.BasculeFaite) ev.AddRange(Ressac(nuit));
 
-        Assert.Equal(3, nuit.Maree);
-        Assert.Contains(ev, e => e is MareeBaisse { Maree: 3 });
+        Assert.Equal(2, nuit.Maree); // marée 4 au troisième Ressac, moins deux
+        Assert.Contains(ev, e => e is MareeBaisse { Maree: 2 });
         Assert.Contains(ev, e => e is EauBaisse);
     }
 
@@ -356,6 +396,7 @@ public class TourTests
     public void Un_signe_souffle_un_secret_different_a_chaque_lecture_sans_rien_dire_a_la_table()
     {
         var (nuit, _) = Ouvrir(3);
+        nuit.LecturesDeSignes = 2;
         var journal = nuit.Journal.Count;
 
         var premier = Assert.IsType<SecretRevele>(Assert.Single(nuit.LireSigne(Signe.Cloche)));
@@ -372,6 +413,7 @@ public class TourTests
     public void Un_signe_finit_par_se_taire_mais_ne_se_repete_jamais()
     {
         var (nuit, _) = Ouvrir(3);
+        nuit.LecturesDeSignes = 60;
 
         var textes = Enumerable.Range(0, 60).Select(_ => ((SecretRevele)nuit.LireSigne(Signe.Ancre)[0]).Texte).ToList();
 

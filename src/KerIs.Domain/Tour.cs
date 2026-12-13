@@ -3,8 +3,11 @@ namespace KerIs.Domain;
 /// <summary>Ce qu'un Sonneur peut prévoir pendant le Pas, en secret, avant le dévoilement.</summary>
 public enum TypeAction { Marcher, Parler, Convaincre, Ancrer, Fouiller, Ecouter }
 
-/// <summary>Une action choisie en secret. La cible est un lieu (Marcher), un habitant, ou rien (Fouiller).</summary>
-public sealed record ActionPrevue(TypeAction Type, string Cible = "")
+/// <summary>
+/// Une action choisie en secret. La cible est un lieu (Marcher), un habitant, ou rien (Fouiller).
+/// Pour Ancrer, <paramref name="Souvenir"/> dit quel souvenir protéger (0 pour le plus ancien).
+/// </summary>
+public sealed record ActionPrevue(TypeAction Type, string Cible = "", int Souvenir = -1)
 {
     public int Cout => Actions.Cout(Type);
 }
@@ -31,13 +34,16 @@ public static class Actions
     };
 }
 
-/// <summary>Le retournement de la nuit, préparé dès le début et dévoilé la première fois que la marée atteint 5.</summary>
+/// <summary>Le retournement de la nuit, préparé dès le début et dévoilé au troisième Ressac, ou plus tôt si la marée atteint 5.</summary>
 public enum TypeBascule { Menteur, AhesPassee, BasseMer }
 
 /// <summary>Le retournement tiré pour cette nuit. L'indice, c'est ce qu'un signe peut en souffler avant qu'il arrive.</summary>
 public sealed record Bascule(TypeBascule Type, string Titre, string Texte, string Indice);
 
-/// <summary>Un habitant qui a menti sur la place de sa note : à la Bascule, sa note et celle d'un autre échangent leur place.</summary>
+/// <summary>
+/// Un habitant qui a menti sur la place de sa note. Le vrai ordre est fixé dès le début de la nuit :
+/// le souvenir du menteur dit faux, et la Bascule révèle le démenti.
+/// </summary>
 public sealed record Mensonge(string Menteur, string Autre, string Texte);
 
 /// <summary>Un petit but personnel et secret. Réussi, il vaut un autocollant d'héritage au nom du joueur.</summary>

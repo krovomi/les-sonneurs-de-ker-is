@@ -39,8 +39,8 @@ Dans un navigateur, le service d'IA doit accepter les appels venant d'une page w
 
 ## Ce que contient la version 0.1
 
-- La **nuit 1** complète, de 1 à 10 joueurs (en duos dès 6 joueurs) : le prologue raconté, les vœux secrets, les murmures, le Pas joué en secret avec 90 secondes de sablier puis le dévoilement, le Ressac en trois paquets (Calme, Houle, Tempête), la Bascule, le glas et le Dernier Glas.
-- Les signes sous l'encre des cartes noyées et de braise : on touche le signe apparu, l'appli dit le secret de la nuit.
+- La **nuit 1** complète, de 1 à 10 joueurs (en duos dès 6 joueurs) : le prologue raconté, les vœux secrets, les murmures, le Pas joué en secret (la tablette passe de main en main, sablier de 90 à 45 secondes selon le nombre de Sonneurs) puis le dévoilement, le Ressac en trois paquets (Calme, Houle, Tempête), la Bascule au troisième Ressac, le glas et le Dernier Glas.
+- Les signes sous l'encre des cartes noyées et de braise : chaque grève fouillée donne une lecture, on touche le signe apparu, l'appli dit le secret de la nuit.
 - Les **règles en 2 minutes** et les **règles détaillées**, dans l'appli.
 - La voix du conteur, la mémoire des réglages, l'écran qui reste allumé pendant la partie.
 
