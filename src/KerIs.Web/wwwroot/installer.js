@@ -42,7 +42,7 @@
     style.textContent = `
       .installer { position: fixed; z-index: 1000; left: 50%; bottom: 0; transform: translateX(-50%);
         width: min(100%, 36rem); padding: 1.1rem 1.25rem calc(1.1rem + env(safe-area-inset-bottom));
-        background: linear-gradient(180deg, #0e2f2e, #071a1b 4.5rem); color: var(--nacre, #efe6d3); border: 1px solid rgba(212, 169, 79, .5); border-bottom: 0;
+        background: linear-gradient(180deg, #0a1c33, #05101d 4.5rem); color: var(--nacre, #efe6d3); border: 1px solid rgba(212, 169, 79, .5); border-bottom: 0;
         border-radius: .9rem .9rem 0 0; box-shadow: 0 -12px 32px rgba(0, 0, 0, .45); font-family: var(--ui, system-ui, sans-serif);
         animation: installer-monte .5s cubic-bezier(.3, .08, .2, 1) both; }
       .installer h2 { margin: 0 0 .35rem; font: 700 1.3rem/1.15 var(--titre, Georgia, serif); color: var(--laiton-clair, #f3d98c); }
