@@ -9,6 +9,7 @@
 <base href="{{BASE}}">
 <link rel="icon" type="image/png" sizes="192x192" href="jouer/icone-192.png">
 <link rel="apple-touch-icon" href="jouer/icone-180.png">
+<link rel="manifest" href="jouer/manifest.webmanifest">
 <meta property="og:title" content="Les Sonneurs de Kêr-Is">
 <meta property="og:description" content="Chaque marée, la ville oublie. Installez la table de jeu en un geste.">
 <meta property="og:image" content="{{SITE}}jouer/icone-512.png">
@@ -111,6 +112,9 @@ ol.etapes > li::before {
 .bouton.discret:hover { background: rgba(212, 169, 79, .12); }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0 .25rem; }
 .note { color: var(--brume); font-size: .95rem; }
+.direct { margin: 0 0 1.25rem; padding: 1rem 1.1rem; border-radius: .6rem; background: rgba(212, 169, 79, .1); border: 1px solid rgba(212, 169, 79, .45); }
+.direct p { margin: 0; }
+.direct .actions { margin-top: .75rem; }
 .alerte { border-left: 3px solid var(--verre); padding: .5rem .9rem; background: rgba(143, 211, 193, .08); border-radius: 0 .4rem .4rem 0; }
 
 /* L'appareil reconnu vient en tête ; les autres restent dépliables plus bas */
@@ -181,6 +185,7 @@ footer p { max-width: 70ch; margin: .35rem auto; }
     <details class="appareil" id="android">
       <summary>Android, téléphone et tablette</summary>
       <div class="contenu">
+        <div class="direct" hidden><p>Votre navigateur peut installer le jeu tout de suite, en un geste.</p><div class="actions"><button class="bouton principal" type="button" data-installer>Installer l'appli</button></div></div>
         <h3>Installer en un geste (conseillé)</h3>
         <ol class="etapes">
           <li>Touchez « Ouvrir le jeu ».</li>
@@ -224,6 +229,7 @@ footer p { max-width: 70ch; margin: .35rem auto; }
     <details class="appareil" id="ordi">
       <summary>Ordinateur : Windows, Mac, Linux, Chromebook</summary>
       <div class="contenu">
+        <div class="direct" hidden><p>Votre navigateur peut installer le jeu tout de suite, comme une appli.</p><div class="actions"><button class="bouton principal" type="button" data-installer>Installer l'appli</button></div></div>
         <p>Un ordinateur peut servir de table : posez-le au centre, et chaque joueur rejoint avec son téléphone.</p>
         <div class="actions"><a class="bouton principal" href="jouer/?installer=1">Jouer dans ce navigateur</a></div>
         <h3>Pour l'avoir comme une appli</h3>
@@ -283,6 +289,34 @@ footer p { max-width: 70ch; margin: .35rem auto; }
     partager.hidden = false;
     partager.addEventListener('click', () => navigator.share({ title: 'Les Sonneurs de Kêr-Is', text: 'Installe la table de jeu des Sonneurs de Kêr-Is :', url: adresse }).catch(() => {}));
   }
+  // La PWA en un geste : quand le navigateur sait installer (Chrome, Edge, Samsung Internet), le bouton paraît ici même.
+  let invite = null;
+  const directs = [...document.querySelectorAll('.direct')];
+  const installee = () => {
+    directs.forEach(d => { d.hidden = true; });
+    dire('Le jeu est installé : son icône vous attend sur l\u2019écran d\u2019accueil.');
+  };
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    invite = e;
+    directs.forEach(d => {
+      d.hidden = false;
+      const titre = d.nextElementSibling;
+      if (titre && titre.tagName === 'H3') titre.textContent = 'Ou en ouvrant le jeu';
+    });
+  });
+  addEventListener('appinstalled', installee);
+  document.addEventListener('click', async e => {
+    if (!e.target.closest('[data-installer]') || !invite) return;
+    const evenement = invite;
+    invite = null;
+    try {
+      await evenement.prompt();
+      const choix = await evenement.userChoice;
+      if (choix.outcome === 'accepted') installee();
+    } catch { }
+  });
+
   document.getElementById('copier').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(adresse); dire('Lien copié.'); }
     catch { dire('Copie impossible ici : recopiez l’adresse ci-dessus.'); }

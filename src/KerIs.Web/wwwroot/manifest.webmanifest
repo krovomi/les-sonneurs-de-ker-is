@@ -5,7 +5,7 @@
   "lang": "fr",
   "id": "./",
   "start_url": "./",
-  "scope": "./",
+  "scope": "../",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#071a1b",
