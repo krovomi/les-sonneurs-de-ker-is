@@ -31,13 +31,17 @@ public static class Regles
         new("Glas",
             "Avec les souffles qui restent et les jetons cloche, sonnez des chants sur les cloches. Chaque Sonneur offre sa note de naissance une fois par glas. Une fausse note fait monter la marée."),
         new("Ressac",
-            "Une carte de ressac est tirée et la marée monte. Puis la mer prend à chaque habitant son plus vieux souvenir, sauf ceux qu'une perle protège : en Calme, seulement là où il y a de l'eau ; en Houle et en Tempête, partout."),
+            "Une carte de ressac est tirée et la marée monte. Un habitant menacé dit une dernière fois le début de son souvenir : 10 secondes pour le sauver d'une perle. Puis la mer prend à chaque habitant son plus vieux souvenir non protégé : en Calme, seulement là où il y a de l'eau ; en Houle et en Tempête, partout."),
+        new("Les dons",
+            "Chaque Sonneur reçoit un don : le Veilleur voit la prochaine carte de ressac, la Brodeuse ancre une fois sans perle, le Passeur marche une fois gratuitement par marée, la Chanteuse rattrape une fausse note, le Pêcheur change une vague en écume."),
         new("Les surprises",
-            "Au troisième Ressac (ou plus tôt si la marée atteint 5), la Bascule retourne la nuit. Dès la marée 7, le Dernier Glas : tentez les cinq notes en devinant celles qui manquent. Juste, vous gagnez ; faux, la mer gagne."),
+            "À partir de la troisième nuit : au troisième Ressac (ou plus tôt si la marée atteint 5), la Bascule retourne la nuit, et dès la marée 7, le Dernier Glas permet de tenter les cinq notes en devinant celles qui manquent. Juste, vous gagnez ; faux, la mer gagne. La première nuit n'a que le cœur du jeu."),
         new("À 6 joueurs et plus",
             "Deux joueurs par Sonneur. Le Pas tient la tablette, décide où aller, ce qu'on fouille et ce qu'on ancre ; l'Oreille décide à qui parler, qui convaincre, et peut écouter un habitant gratuitement. Les rôles s'échangent à chaque marée."),
         new("Vœux et signes",
-            "Chacun reçoit un vœu secret ; accompli, il vaut un autocollant d'héritage. Fouiller la grève donne une carte : une carte noyée ou de braise cache un signe sous son encre, l'appli dit ce qu'il cache cette nuit."),
+            "À partir de la deuxième nuit, chacun reçoit un vœu secret ; accompli, il vaut un autocollant d'héritage. Fouiller la grève donne une carte : une carte noyée ou de braise cache un signe sous son encre, l'appli dit ce qu'il cache cette nuit."),
+        new("Les téléphones",
+            "Facultatif : la tablette ouvre la salle des téléphones, chacun scanne le code et prend sa place. Vœu, murmures, pas et signes s'affichent alors sur son téléphone, et tous choisissent leurs pas en même temps."),
     ];
 
     public static IReadOnlyList<Rubrique> Detaillees { get; } =
@@ -48,10 +52,23 @@ public static class Regles
             "Avec la boîte, les mêmes règles se jouent sur la table : la tablette couchée dans son écrin de laiton fait la mer, le grand plateau de la baie porte les quartiers, les figurines se déplacent de lieu en lieu, et les dés de nacre ont deux perles, une cloche, deux écumes et une vague.",
             "Les cartes de grève se piochent en fouillant. Parmi elles, les cartes noyées et les cartes de braise cachent un signe sous leur encre. Sans la boîte, chaque fouille donne quand même une lecture de signe dans l'appli."]),
         new("Mise en place", [
-            "Choisissez le nombre de joueurs, de 1 à 10, et vos prénoms si vous voulez. Jusqu'à 5, chaque joueur fait vivre un Sonneur. De 6 à 10, on joue à deux par Sonneur (voir « Les duos »).",
+            "Choisissez la nuit de la campagne (1, 2, ou 3 et après), le nombre de joueurs, de 1 à 10, et vos prénoms si vous voulez. Jusqu'à 5, chaque joueur fait vivre un Sonneur. De 6 à 10, on joue à deux par Sonneur (voir « Les duos »).",
             "Chaque Sonneur a une note de naissance : Ré pour le premier, puis La, Sol, Do et Fa. Tous commencent au clocher de la cathédrale.",
             "La marée est à 1. Le Port et la Grande Écluse ont déjà un cran d'eau. Il y a 12 perles.",
-            "Chaque joueur prend la tablette à son tour et lit son vœu secret. Personne d'autre ne le voit."]),
+            "Chaque Sonneur reçoit un don, tiré au hasard et montré à toute la table (voir « Les dons »).",
+            "À partir de la deuxième nuit, chaque joueur prend la tablette à son tour et lit son vœu secret. Personne d'autre ne le voit."]),
+        new("Les trois premières nuits", [
+            "Les surprises arrivent une à une, pour qu'une table qui découvre le jeu ne reçoive pas tout d'un coup.",
+            "Nuit 1 : le cœur du jeu, avec les murmures, les pas, le glas, le ressac, les dons, le dernier mot et les signes.",
+            "Nuit 2 : chaque joueur reçoit un vœu secret.",
+            "Nuit 3 et après : la Bascule et le Dernier Glas entrent en jeu. Une table qui connaît déjà le jeu peut choisir « 3+ » dès sa première partie."]),
+        new("Les dons", [
+            "Au début de la nuit, chaque Sonneur reçoit un don différent, tiré au hasard. En duo, le don sert au Sonneur : le Pas et l'Oreille s'en servent tour à tour.",
+            "Le Veilleur voit venir la mer : pendant ses pas, il lit en secret la prochaine carte de ressac, si la marée ne change pas de paquet d'ici là.",
+            "La Brodeuse ancre un souvenir sans perle, une fois par nuit : son fil suffit. Elle paie quand même le souffle.",
+            "Le Passeur connaît les ponts : sa première marche de chaque marée ne coûte pas de souffle.",
+            "La Chanteuse rattrape une fausse note, une fois par nuit : la suite repart de zéro, mais la marée ne monte pas.",
+            "Le Pêcheur lit la houle : à chaque marée, la première vague de ses dés devient écume."]),
         new("Une marée", [
             "Une marée se joue en quatre temps : les Murmures, les Pas, le Glas, puis le Ressac.",
             "Chaque Sonneur reçoit des souffles neufs à chaque marée : 6 seul, 4 à deux Sonneurs, 3 à trois ou quatre, 2 à cinq.",
@@ -83,7 +100,7 @@ public static class Regles
         new("Le Glas et les chants", [
             "Après le dévoilement, le glas sonne : tous les souffles restants forment la réserve. Touchez les notes une à une.",
             "La note de naissance d'un Sonneur est offerte une fois par glas. Toute autre note coûte un jeton cloche, ou à défaut un souffle gardé. Les jetons cloche se gardent d'une marée à l'autre ; les souffles gardés, non.",
-            "Une suite qui ne mène à aucun chant est une fausse note : la marée monte d'un cran et le chant repart de zéro.",
+            "Une suite qui ne mène à aucun chant est une fausse note : la marée monte d'un cran et le chant repart de zéro. La Chanteuse en rattrape une par nuit.",
             "Reflux (Ré Fa La) : la marée baisse d'un cran. Une fois par nuit.",
             "Appel (Sol Sol Ré) : là où se trouvent les Sonneurs, les habitants n'ont plus de méfiance.",
             "Éveil (La Si Do Ré) : un souvenir pris par la mer revient, ancré. Celui qui garde une note revient d'abord."]),
@@ -96,14 +113,18 @@ public static class Regles
             "Mer d'huile : rien de plus. Houle : l'eau monte dans les deux lieux les plus bas. Grande marée : la marée monte de deux crans, sans jamais dépasser 7 (le Dernier Glas reste possible), et chaque lieu déjà mouillé prend un cran d'eau. Brume : pas de murmures à la prochaine marée. Contre-courant : l'eau baisse dans le lieu le plus inondé. Cloches sous l'eau : un souffle de plus pour chacun à la prochaine marée.",
             "La Tempête a aussi des cartes qui retournent tout : Accalmie, la marée ne monte pas ; Reflux de tempête, la marée recule d'un cran mais l'eau noie un peu plus le lieu le plus bas.",
             "Ensuite, la mer prend à chaque habitant son plus vieux souvenir qui n'est ni ancré ni déjà confié. Avec une carte du paquet Calme, seuls les habitants dont le lieu a de l'eau oublient ; avec la Houle et la Tempête, tous."]),
+        new("Le dernier mot", [
+            "Au ressac, avant l'oubli, la tablette désigne un des habitants que la mer menace. Il dit une dernière fois le début du souvenir qu'il va perdre.",
+            "La table a 10 secondes pour poser une perle : le souvenir est ancré, et la mer prendra le suivant à sa place. Sinon, il part avec les autres, et la perle reste pour plus tard.",
+            "S'il ne reste plus de perle, la mer passe sans dernier mot."]),
         new("La Bascule", [
-            "Au début de la nuit, l'appli tire en secret un retournement. Il arrive au troisième Ressac, ou plus tôt si la marée atteint 5 : chaque nuit qui dure en a un.",
+            "À partir de la troisième nuit de la campagne. Au début de la nuit, l'appli tire en secret un retournement. Il arrive au troisième Ressac, ou plus tôt si la marée atteint 5 : chaque nuit qui dure en a un.",
             "Un habitant a menti : depuis le début de la nuit, son souvenir dit une fausse place pour sa note. La Bascule révèle le démenti dans le carnet. Avant elle, une fausse note ou un signe peuvent vous mettre sur la piste.",
             "Ahès est passée : deux souvenirs ancrés perdent leur perle, et chaque habitant se méfie un peu plus.",
             "La mer se retire : la marée recule de deux crans d'un coup, et l'eau baisse dans le lieu le plus inondé.",
             "Un signe lu sur une carte peut souffler lequel viendra."]),
         new("Le Dernier Glas", [
-            "À partir de la marée 7, pendant le glas, la table peut tenter le Dernier Glas : composer les cinq notes du fragment, même s'il en manque, en devinant.",
+            "À partir de la troisième nuit de la campagne et de la marée 7, pendant le glas, la table peut tenter le Dernier Glas : composer les cinq notes du fragment, même s'il en manque, en devinant.",
             "Il ne coûte rien. Juste, la nuit est gagnée. Faux, la mer gagne tout de suite. C'est quitte ou double."]),
         new("Les duos, de 6 à 10 joueurs", [
             "À 6 joueurs et plus, deux joueurs font vivre chaque Sonneur ; s'il y a un nombre impair de joueurs, le dernier joue seul. Il y a donc de 3 à 5 Sonneurs.",
@@ -112,7 +133,7 @@ public static class Regles
             "Une fois par marée, l'Oreille peut écouter gratuitement un habitant du lieu où se tient le Sonneur en début de marée : sa méfiance baisse d'un cran, sans dépenser de souffle. Cela se joue au tout début du dévoilement.",
             "Les deux joueurs échangent leurs rôles à chaque nouvelle marée, même quand l'eau ne monte pas."]),
         new("Les vœux secrets", [
-            "Chaque joueur reçoit un vœu, un petit but personnel : faire parler Gwen de son fils, faire sonner l'Appel, gagner sans qu'aucun lieu ne soit englouti…",
+            "À partir de la deuxième nuit de la campagne, chaque joueur reçoit un vœu, un petit but personnel : faire parler Gwen de son fils, faire sonner l'Appel, gagner sans qu'aucun lieu ne soit englouti…",
             "Quand un vœu est accompli, le conteur l'annonce sans dire lequel. À la fin de la nuit, l'appli dévoile tous les vœux. Un vœu accompli vaut un autocollant d'héritage, à coller au nom du joueur dans la boîte."]),
         new("Les cartes noyées et de braise", [
             "Une carte noyée se révèle à l'eau : passez l'éponge humide, le signe apparaît. Une carte de braise se révèle à la chaleur de la main : posez la paume dessus, l'encre s'efface au-dessus de 31 °C.",
@@ -126,6 +147,12 @@ public static class Regles
             "Par défaut, un conteur écrit raconte la nuit, sans réseau ni compte. La voix de l'appareil peut le lire à voix haute.",
             "Dans « Conteur IA », vous pouvez brancher le modèle gratuit de votre choix : un ordinateur de la maison avec Ollama ou LM Studio, ou une offre gratuite en ligne compatible OpenAI.",
             "L'IA ne fait que raconter. Les règles, les dés et les souvenirs viennent toujours du jeu, et si l'IA se tait, le conteur écrit reprend."]),
+        new("Les téléphones des joueurs", [
+            "Les téléphones sont facultatifs : sans eux, la tablette passe de main en main. Avec eux, la tablette reste au centre, pour tous, et chacun garde ses secrets dans sa main.",
+            "Sur l'accueil, touchez « Ouvrir la salle des téléphones ». Chaque joueur scanne le code avec l'appareil photo de son téléphone, ou ouvre le jeu, touche « Rejoindre une table » et tape le code de six signes. Il choisit sa place et peut donner son prénom. Rien à installer : le navigateur suffit.",
+            "Pendant la nuit, le téléphone affiche à son seul joueur son vœu, ses murmures et le secret des signes qu'il lit (chaque grève fouillée donne une lecture, pour toute la table). Pendant les pas, tous les téléphones choisissent en même temps, avec un sablier commun de 90 secondes ; la tablette fait choisir à tour de rôle ceux qui n'ont pas de téléphone. En duo, les deux téléphones du Sonneur composent le même plan.",
+            "Le bouton « Téléphones » de la tablette montre chaque appareil relié : sa place, ce qu'il fait, la qualité du lien. La tablette peut déplacer une place, et reprendre à son compte un vœu, un murmure ou des pas si un téléphone se tait. Un téléphone qui revient retrouve sa place.",
+            "Les appareils se parlent directement, sans compte ni serveur payant. Il leur faut internet pour se trouver, et le même Wi-Fi est conseillé."]),
         new("Les coffrets scellés", [
             "La boîte contient cinq coffrets scellés. L'appli dit quand ouvrir chacun : la Plongée à la nuit 2, le Pacte d'Ahès à la nuit 3, les Écluses à la nuit 5, les Noyés à la nuit 8 et le Chant de Kêr-Is à la nuit 12.",
             "Chaque coffret ajoute une seule règle, expliquée dans l'appli au moment où on l'ouvre : Plonger et l'Air, le pacte d'Ahès, les clés et les écluses, les Revenants, puis la finale. À 8 joueurs et plus, deux pactes d'Ahès entrent en jeu dès la nuit 3."]),

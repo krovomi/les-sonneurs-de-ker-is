@@ -1,12 +1,13 @@
-@* Chaque joueur reçoit la tablette et lit son vœu secret, sans que les autres le voient. *@
+@* Chaque joueur reçoit la tablette et lit son vœu secret, sans que les autres le voient.
+   Les joueurs dont le téléphone est relié le lisent sur leur téléphone : la tablette passe sans eux, puis les attend. *@
 @inherits EcranBase
 
 @if (Vm.JoueurDuVoeu is { } joueur && Vm.Nuit is { } n)
 {
     <section class="passage">
         <div class="plaque">
-        <div class="medaillon-joueur" aria-hidden="true"><svg viewBox="0 0 300 300"><use href="#signe-cloche" /></svg><b>@(Vm.IndexVoeu + 1)</b></div>
-        <p class="consigne">Vœu secret, @(Vm.IndexVoeu + 1) sur @n.Joueurs.Count</p>
+        <div class="medaillon-joueur" aria-hidden="true"><svg viewBox="0 0 300 300"><use href="#signe-cloche" /></svg><b>@Vm.NumeroDuVoeu</b></div>
+        <p class="consigne">Vœu secret, @Vm.NumeroDuVoeu sur @n.Joueurs.Count</p>
         <h1>Passez la tablette à @joueur.Nom</h1>
         @if (!Vm.VoeuVisible)
         {
@@ -19,6 +20,32 @@
             <p class="aide">Accompli à la fin de la nuit, il vaut un autocollant d'héritage à votre nom.</p>
             <button class="bouton principal grand" @onclick="Vm.VoeuSuivant">C'est retenu, cacher</button>
         }
+        </div>
+        @if (!Vm.VoeuVisible && Vm.VoeuxEnAttente.Count > 0)
+        {
+            <p class="aide">Sur leur téléphone, en même temps : @string.Join(", ", Vm.VoeuxEnAttente.Select(j => n.Joueurs[j].Nom)).</p>
+        }
+    </section>
+}
+else if (Vm.Nuit is { } nuit && Vm.TourDesVoeuxFini)
+{
+    <section class="passage">
+        <div class="plaque">
+        <p class="consigne">Les vœux secrets</p>
+        <h1>Les téléphones lisent leur vœu</h1>
+        <p class="aide-passage">La nuit commence dès que chacun a lu le sien.</p>
+        <ul class="attente">
+            @foreach (var j in Vm.VoeuxEnAttente)
+            {
+                var place = j;
+                <li>
+                    <span class="attente-nom">@nuit.Joueurs[place].Nom</span>
+                    <span>@(Vm.JoueurRelie(place) ? "lit sur son téléphone" : "téléphone hors ligne")</span>
+                    <button class="bouton petit discret" @onclick="() => Vm.LireVoeuSurLaTablette(place)">Le lire sur la tablette</button>
+                </li>
+            }
+        </ul>
+        <button class="bouton discret" @onclick="Vm.ContinuerSansAttendre">Commencer sans attendre</button>
         </div>
     </section>
 }

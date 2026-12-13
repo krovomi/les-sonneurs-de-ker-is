@@ -1,5 +1,6 @@
 @* L'accueil : le logo coupé par la marée, le nombre de joueurs, les prénoms, le conteur. Un clic pour commencer. *@
 @inherits EcranBase
+@inject TelephoneViewModel Telephone
 
 <section class="accueil">
     <h1 class="titre-logo">
@@ -37,6 +38,22 @@
         </div>
         <p class="aide">Les prénoms sont facultatifs. L'appli s'en souvient pour la prochaine nuit.</p>
     </section>
+
+    <section class="carte" aria-labelledby="titre-nuit">
+        <h2 id="titre-nuit">Quelle nuit de la campagne ?</h2>
+        <div class="cloches" role="radiogroup" aria-labelledby="titre-nuit">
+            @for (var i = 1; i <= Nuit.NuitDesSurprises; i++)
+            {
+                var nuit = i;
+                <button role="radio" aria-checked="@(Vm.NuitDeLaCampagne == nuit ? "true" : "false")"
+                        class="cloche-nombre @(Vm.NuitDeLaCampagne == nuit ? "choisie" : "")"
+                        @onclick="() => Vm.ChoisirNuit(nuit)">@(nuit == Nuit.NuitDesSurprises ? $"{nuit}+" : $"{nuit}")</button>
+            }
+        </div>
+        <p class="composition">@Vm.ReglesDeLaNuit</p>
+    </section>
+
+    <SalleTablette Vm="Vm" />
 
     <section class="carte" aria-labelledby="titre-conteur">
         <h2 id="titre-conteur">Le conteur</h2>
@@ -82,4 +99,9 @@
         <button class="lien" @onclick="() => Vm.OuvrirRegles(false)">Les règles en 2 minutes</button>
         <button class="lien" @onclick="() => Vm.OuvrirRegles(true)">Les règles détaillées</button>
     </nav>
+
+    <p class="rejoindre-lien">
+        Ce téléphone sert à un joueur, pas à la table ?
+        <button class="lien" @onclick="Telephone.OuvrirSaisie">Rejoindre une table</button>
+    </p>
 </section>

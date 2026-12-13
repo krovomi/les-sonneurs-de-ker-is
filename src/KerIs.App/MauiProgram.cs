@@ -1,6 +1,8 @@
 using KerIs.Application;
 using KerIs.Infrastructure;
 using KerIs.Presentation;
+using KerIs.Presentation.Salle;
+using KerIs.Ui.Salle;
 
 namespace KerIs.App;
 
@@ -17,6 +19,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<IVoix, VoixDuTelephone>();
         builder.Services.AddSingleton<IMemoire, MemoireDuTelephone>();
         builder.Services.AddSingleton<TableViewModel>();
+        builder.Services.AddSingleton<IAppareilLocal, AppareilDuTelephone>();
+        builder.Services.AjouterLaSalle();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

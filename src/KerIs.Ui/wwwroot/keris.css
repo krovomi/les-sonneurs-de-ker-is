@@ -371,6 +371,107 @@ svg.souffle.pris { stroke: rgba(134, 152, 173, .32); }
 .rubrique summary { min-height: 44px; padding: .65rem 0; cursor: pointer; font: 700 1.2rem var(--titre); color: var(--laiton-clair); }
 .rubrique p { line-height: 1.66; }
 
+/* ------------------------------------------------------------ La salle des téléphones, sur la tablette */
+
+.outil { position: relative; }
+.pastille {
+  position: absolute; top: 1px; right: .3rem; min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; border-radius: 999px;
+  background: var(--verre); color: var(--nuit); font: 700 .72rem/1.15rem var(--ui); text-align: center;
+}
+.salle.complete { padding-bottom: 1rem; }
+.salle-entree { display: grid; grid-template-columns: minmax(8.5rem, 12rem) 1fr; gap: 1.25rem; align-items: center; margin: .25rem 0 1.25rem; }
+.code-qr { display: block; width: 100%; height: auto; border-radius: .55rem; box-shadow: 0 10px 26px rgba(0, 0, 0, .45); }
+.code-qr-fond { fill: var(--nacre); }
+.code-qr-modules { fill: var(--nuit); }
+.code-salle { margin: 0 0 .5rem; font: 700 clamp(2.1rem, 1.6rem + 2vw, 2.9rem)/1 var(--titre); letter-spacing: .12em; color: var(--laiton-clair); }
+.salle-titre-liste { margin-top: .5rem; }
+.appareils { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.appareil {
+  display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "icone qui reseau" "icone activite activite" "actions actions actions";
+  align-items: center; gap: .15rem .75rem; padding: .7rem .85rem; border-radius: var(--rayon);
+  background: rgba(239, 230, 211, .05); border: 1px solid rgba(239, 230, 211, .16);
+}
+.appareil.absent { opacity: .66; border-style: dashed; }
+.appareil-type { grid-area: icone; width: 30px; height: 30px; fill: none; stroke: var(--laiton); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.appareil-qui { grid-area: qui; display: grid; min-width: 0; }
+.appareil-qui strong { font-weight: 700; color: var(--nacre); }
+.appareil-modele { color: var(--brume); font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appareil-activite { grid-area: activite; color: var(--verre); font-size: .93rem; }
+.appareil-reseau { grid-area: reseau; color: var(--brume); font-size: .82rem; white-space: nowrap; }
+.appareil-reseau.coupe { color: var(--safran-clair); }
+.appareil-actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .55rem; }
+.appareil-place { flex: 1 1 12rem; }
+select {
+  width: 100%; min-height: 44px; padding: .5rem .65rem; border-radius: .45rem;
+  background: rgba(5, 16, 29, .72); border: 1px solid rgba(134, 152, 173, .45); color: var(--nacre); font: inherit;
+}
+select:focus { outline: none; border-color: var(--verre); box-shadow: 0 0 0 3px rgba(143, 211, 193, .25); }
+.probleme {
+  margin: 1rem 0 0; padding: .7rem .85rem; border-radius: var(--rayon); text-align: left;
+  color: var(--safran-clair); background: rgba(232, 121, 43, .1); border: 1px solid rgba(232, 121, 43, .5);
+}
+.rejoindre-lien { margin: 1.4rem 0 0; color: var(--brume); font-size: .95rem; }
+.attente { list-style: none; margin: .8rem auto 1.2rem; padding: 0; display: grid; gap: .45rem; max-width: 32rem; text-align: left; }
+.attente li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .55rem .8rem; border-radius: var(--rayon);
+  background: rgba(239, 230, 211, .05); border: 1px solid rgba(239, 230, 211, .15); color: var(--brume);
+}
+.attente li .bouton { margin-left: auto; }
+.attente li.fait { color: var(--verre); border-color: rgba(143, 211, 193, .35); }
+.attente-nom { font-weight: 700; color: var(--nacre); }
+.sur-telephones { margin: 1.6rem auto 0; padding-top: 1rem; max-width: 32rem; border-top: 1px solid rgba(134, 152, 173, .22); }
+.choix.valide .sablier { opacity: .4; }
+.choix-titre .roles { margin: .35rem 0 0; font-size: 1rem; line-height: 1.5; }
+
+/* ------------------------------------------------------------ Le téléphone d'un joueur */
+
+.tel-tete {
+  position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .75rem;
+  padding: calc(.55rem + env(safe-area-inset-top)) .9rem .55rem;
+  background: rgba(5, 16, 29, .88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(212, 169, 79, .24);
+}
+.tel-tete .mono { width: 38px; height: 38px; }
+.tel-qui { display: grid; min-width: 0; }
+.tel-qui strong { font: 700 1.2rem/1.15 var(--titre); color: var(--laiton-clair); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tel-etat { font-size: .82rem; color: var(--brume); }
+.tel-etat.relie { color: var(--verre); }
+.tel-etat.perdu, .tel-etat.refuse { color: var(--safran-clair); }
+.tel-public { display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem 1.1rem; margin: 0; padding: .45rem .9rem; font-size: .84rem; color: var(--brume); }
+.tel-scene { padding-top: 1.25rem; }
+.tel-outils {
+  position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: .5rem;
+  padding: .4rem .75rem calc(.4rem + env(safe-area-inset-bottom));
+  background: rgba(5, 16, 29, .9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-top: 1px solid rgba(212, 169, 79, .24);
+}
+.tel-outils .outil { min-width: 4.6rem; }
+.telephone .erreur, .telephone .occupe { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+.rejoindre { text-align: center; padding-top: 1rem; }
+.rejoindre-form { display: grid; gap: .9rem; max-width: 20rem; margin: 1.25rem auto .75rem; text-align: left; }
+.code-saisie { font: 700 1.9rem/1.2 var(--titre); text-align: center; letter-spacing: .16em; text-transform: uppercase; }
+.vague-attente {
+  height: 34px; margin: 1.5rem auto; max-width: 16rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='34' viewBox='0 0 160 34'%3E%3Cpath d='M0 12Q20 4 40 12T80 12T120 12T160 12' fill='none' stroke='%238fd3c1' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M0 24Q20 16 40 24T80 24T120 24T160 24' fill='none' stroke='%238fd3c1' stroke-width='1.2' stroke-opacity='.35'/%3E%3C/svg%3E");
+  background-size: 160px 34px; background-repeat: repeat-x; animation: houle 3.5s linear infinite;
+}
+.tel-place { text-align: center; }
+.tel-place .champ { max-width: 22rem; margin: 0 auto 1rem; text-align: left; }
+.sieges { list-style: none; margin: 1rem auto 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; max-width: 34rem; }
+.siege {
+  width: 100%; min-height: 72px; display: grid; gap: .15rem; align-content: center; padding: .7rem .8rem; border-radius: .65rem;
+  background: var(--carte-fond); border: 1px solid rgba(212, 169, 79, .45); color: var(--nacre); text-align: left;
+}
+.siege:hover:not(:disabled) { border-color: var(--laiton-clair); }
+.siege-nom { font: 700 1.2rem/1.15 var(--titre); color: var(--laiton-clair); }
+.siege-etat { font-size: .84rem; color: var(--verre); }
+.siege.prise { opacity: .55; }
+.siege.prise .siege-etat { color: var(--brume); }
+.etat-choix { list-style: none; margin: 1.2rem auto 0; padding: 0; display: grid; gap: .35rem; max-width: 30rem; text-align: left; }
+.etat-choix li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem .75rem; border-radius: var(--rayon); background: rgba(239, 230, 211, .05); color: var(--brume); font-size: .93rem; }
+.etat-choix li.fait { color: var(--verre); }
+.etat-choix-nom { font-weight: 700; color: var(--nacre); }
+
 /* ------------------------------------------------------------ Messages */
 
 .occupe {
@@ -411,6 +512,8 @@ svg.souffle.pris { stroke: rgba(134, 152, 173, .32); }
 }
 @media (max-width: 560px) {
   .choix-deux { grid-template-columns: 1fr; }
+  .salle-entree { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .salle-entree .code-qr { max-width: 15rem; }
   .carillon { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .composeur { grid-template-columns: 1fr; }
   .place { grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -422,7 +525,7 @@ svg.souffle.pris { stroke: rgba(134, 152, 173, .32); }
 }
 @media (prefers-reduced-motion: reduce) {
   .mer { transition: none; }
-  .mer .crete { animation: none; }
+  .mer .crete, .vague-attente { animation: none; }
   .revelation li { animation: none; opacity: 1; }
   .cloche-note svg, .sablier-reste { transition: none; }
 }
@@ -652,3 +755,14 @@ h1, h2 { text-wrap: balance; }
   -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent); mask-image: linear-gradient(180deg, #000 88%, transparent); }
 .prologue .ligne-boutons { position: static; background: none; padding: .9rem 0 0; margin-top: 0; }
 @media (max-width: 760px) { .jauge-etat span + span::before { content: none; } }
+/* Les dons des Sonneurs, la vision du Veilleur et le dernier mot au ressac. */
+.don { font-family: var(--recit); font-size: 1.05rem; line-height: 1.55; color: var(--nacre, #efe6d3); }
+.don strong { color: var(--laiton-clair); }
+.dons ul { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; gap: .5rem; }
+.dons li { font-family: var(--recit); line-height: 1.5; }
+.vision { font-size: 1rem; }
+.sablier-mot {
+  font-family: var(--titre, inherit); font-size: 3rem; line-height: 1; text-align: center; margin: .5rem 0 1rem;
+  color: var(--laiton-clair);
+}
+.sablier-mot.presse { color: var(--safran-clair); }

@@ -1,0 +1,18 @@
+@* Pendant les pas en secret : qui a déjà validé, et où chacun choisit. Jamais ce qu'il a prévu. *@
+
+@if (Choix.Count > 0)
+{
+    <ul class="etat-choix" aria-label="Où en est chaque Sonneur">
+        @foreach (var c in Choix)
+        {
+            <li class="@(c.Valide ? "fait" : "")">
+                <span class="etat-choix-nom">@c.Sonneur</span>
+                <span>@(c.Valide ? "a validé" : c.SurTelephone ? "choisit sur son téléphone" : "choisit sur la tablette")</span>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ChoixVue> Choix { get; set; } = [];
+}

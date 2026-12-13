@@ -20,7 +20,21 @@ public class EquilibreTests(ITestOutputHelper sortie)
     [InlineData(8)]
     [InlineData(9)]
     [InlineData(10)]
-    public void La_nuit_1_se_gagne_souvent_mais_pas_toujours(int joueurs)
+    public void La_nuit_1_se_gagne_souvent_mais_pas_toujours(int joueurs) => Mesurer(joueurs, Nuit.NuitDesSurprises, 45, 90);
+
+    /// <summary>
+    /// La nuit de découverte (première nuit de campagne) : sans vœux, sans Bascule ni Dernier Glas.
+    /// Elle doit rester gagnable par une table qui apprend, sans être donnée : le joueur automatique, qui sait tout, y gagne un peu plus.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(8)]
+    public void La_nuit_de_decouverte_se_gagne_aussi(int joueurs) => Mesurer(joueurs, 1, 40, 95); // un peu plus douce : la table apprend
+
+    private void Mesurer(int joueurs, int nuitDeLaCampagne, double min, double max)
     {
         const int nuits = 300;
         var gagnees = 0;
@@ -28,15 +42,15 @@ public class EquilibreTests(ITestOutputHelper sortie)
         var marees = new List<int>(); var sansBascule = 0;
         for (var graine = 0; graine < nuits; graine++)
         {
-            var nuit = new Nuit(Enumerable.Range(1, joueurs).Select(i => $"J{i}").ToList(), new HasardGraine(graine));
+            var nuit = new Nuit(Enumerable.Range(1, joueurs).Select(i => $"J{i}").ToList(), new HasardGraine(graine), nuitDeLaCampagne);
             nuit.Commencer();
             if (Jouer(nuit, new Random(graine))) parDernierGlas++;
             if (nuit.Phase == Phase.Gagnee) { gagnees++; marees.Add(nuit.Maree); if (!nuit.BasculeFaite) sansBascule++; }
         }
         var taux = 100.0 * gagnees / nuits;
-        sortie.WriteLine($"{joueurs} joueur(s), {Nuit.SonneursPour(joueurs)} Sonneur(s) : {taux:0}% de nuits gagnées, " +
+        sortie.WriteLine($"Nuit de campagne {nuitDeLaCampagne}, {joueurs} joueur(s), {Nuit.SonneursPour(joueurs)} Sonneur(s) : {taux:0}% de nuits gagnées, " +
                          $"marée moyenne à la victoire {(marees.Count > 0 ? marees.Average() : 0):0.0}, Dernier Glas tenté {parDernierGlas} fois, victoires avant la Bascule {sansBascule}");
-        Assert.InRange(taux, 45, 90); // une courbe à peu près plate, de 1 à 10 joueurs
+        Assert.InRange(taux, min, max); // une courbe à peu près plate, de 1 à 10 joueurs
     }
 
     /// <summary>Joue la nuit jusqu'au bout. Renvoie vrai si la table a tenté le Dernier Glas.</summary>
@@ -59,6 +73,8 @@ public class EquilibreTests(ITestOutputHelper sortie)
             }
             dernierGlas |= Chanter(nuit, devin);
             if (!nuit.Finie) nuit.LaisserMonterLaMaree();
+            // Le dernier mot : la table pose une perle si le souvenir garde une note, et le laisse partir sinon.
+            if (nuit.Phase == Phase.DernierMot) nuit.RepondreAuDernierMot(sauver: nuit.DernierMotEnCours!.Souvenir.Rang is not null);
         }
         return dernierGlas;
     }

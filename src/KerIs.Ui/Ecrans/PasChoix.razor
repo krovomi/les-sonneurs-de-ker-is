@@ -1,200 +1,15 @@
-@* Le choix secret : 90 secondes de sablier, la ville du plus haut au plus bas, et le plan de pas du Sonneur. *@
+@* Le choix secret sur la tablette : le sablier du Sonneur qui la tient (90 s à un ou deux Sonneurs, moins quand ils sont plus nombreux). *@
 @inherits EcranBase
 @implements IDisposable
 
-@if (Vm.SonneurQuiChoisit is { } sonneur && Vm.Nuit is { } n)
+@if (Vm.SonneurQuiChoisit is { } sonneur && Vm.Nuit is not null)
 {
-    var prevu = n.LieuPrevu(sonneur.Numero);
-    var reste = Vm.SoufflesRestants(sonneur);
-    <section class="choix">
-        <header class="choix-tete">
-            <div class="sablier @(Vm.SecondesRestantes <= 15 ? "presse" : "")" role="timer" aria-live="off"
-                 aria-label="@($"{Vm.SecondesRestantes} secondes restantes")">
-                <svg viewBox="0 0 100 100" aria-hidden="true">
-                    <circle class="sablier-fond" cx="50" cy="50" r="44" />
-                    <circle class="sablier-reste" cx="50" cy="50" r="44" style="stroke-dashoffset:@Decalage" />
-                </svg>
-                <span class="sablier-secondes">@Vm.SecondesRestantes</span>
-            </div>
-            <div class="choix-titre">
-                <h1>@sonneur.Nom @(n.EstDuo(sonneur) ? "choisissent" : "choisit") en secret</h1>
-                <p class="souffles" aria-label="@($"{reste} souffles sur {sonneur.Souffles}")">
-                    @for (var i = 0; i < sonneur.Souffles; i++)
-                    {
-                        <svg class="souffle @(i < reste ? "plein" : "pris")" aria-hidden="true"><use href="#sym-souffle" /></svg>
-                    }
-                    <span>@Compte(reste, "souffle") sur @sonneur.Souffles</span>
-                </p>
-            </div>
-        </header>
-
-        <div class="choix-grille">
-            @{
-                var vu = n.Lieux.FirstOrDefault(l => l.Id == _lieuVu) ?? n.LieuDe(prevu);
-                var niveauMer = Math.Clamp(n.Maree / (double)Nuit.MareeFatale, 0, 1);
-            }
-            <div class="baie" role="group" aria-label="La carte de Kêr-Is : touchez un lieu pour le voir">
-                <svg class="baie-fond" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                    <polyline class="rue" points="@Chemin(n)" />
-                </svg>
-                <div class="baie-mer" style="height:@Decor.Pct(8 + niveauMer * 34)" aria-hidden="true"></div>
-                <span class="rose" aria-hidden="true">N</span>
-                @foreach (var lieu in n.Lieux)
-                {
-                    var (x, y) = Decor.Place(lieu.Id, lieu.Altitude);
-                    var h = n.Habitants.FirstOrDefault(hb => hb.LieuId == lieu.Id);
-                    var presents = n.Sonneurs.Where(s => s.LieuId == lieu.Id).ToList();
-                    var id = lieu.Id;
-                    <button class="noeud @(lieu.Englouti ? "englouti" : "") @(lieu.Id == prevu ? "ici" : "") @(lieu.Id == vu.Id ? "vu" : "")"
-                            style="left:@Decor.Pct(x);top:@Decor.Pct(y)" aria-pressed="@(lieu.Id == vu.Id ? "true" : "false")"
-                            aria-label="@($"{lieu.Nom}, eau {lieu.Eau} sur {Lieu.EauMax}{(lieu.Id == prevu ? ", vous y serez" : "")}")"
-                            @onclick="() => _lieuVu = id">
-                        <span class="noeud-medaillon">
-                            @if (h is not null && Decor.Portrait(h.Id) is { } img)
-                            {
-                                <img src="@img" alt="" loading="lazy" />
-                            }
-                            else
-                            {
-                                <svg viewBox="0 0 24 24"><use href="#sym-tour" /></svg>
-                            }
-                            <span class="noeud-eau" style="height:@Decor.Pct(lieu.Eau * 100.0 / Lieu.EauMax)"></span>
-                        </span>
-                        <span class="noeud-nom">@lieu.Nom</span>
-                        @if (presents.Count > 0)
-                        {
-                            <span class="noeud-sonneurs">
-                                @foreach (var s in presents)
-                                {
-                                    <i class="@(s.Numero == sonneur.Numero ? "moi" : "")" title="@s.Nom">@s.Numero</i>
-                                }
-                            </span>
-                        }
-                    </button>
-                }
-            </div>
-
-            <div class="fiche" aria-live="polite">
-                <header class="fiche-tete">
-                    <div>
-                        <p class="consigne">@(vu.Englouti ? "Englouti" : vu.Id == prevu ? (vu.Id == sonneur.LieuId ? "Vous êtes ici" : "Vous serez ici") : $"Altitude {vu.Altitude}")</p>
-                        <h2>@vu.Nom</h2>
-                    </div>
-                    <span class="eau grande" aria-label="@($"Eau : {vu.Eau} sur {Lieu.EauMax}")">
-                        @for (var g = 1; g <= Lieu.EauMax; g++)
-                        {
-                            <i class="@(g <= vu.Eau ? "pleine" : "")"></i>
-                        }
-                    </span>
-                </header>
-                @if (Vm.PeutMarcherVers(vu))
-                {
-                    var vers = vu.Id;
-                    <button class="bouton discret marcher" @onclick="() => Vm.Prevoir(TypeAction.Marcher, vers)">
-                        <svg aria-hidden="true"><use href="#sym-pas" /></svg>Marcher jusqu'ici, 1 souffle
-                    </button>
-                }
-
-                @foreach (var h in n.Habitants.Where(h => h.LieuId == vu.Id))
-                {
-                    var options = Vm.OptionsPour(h);
-                    <article class="habitant">
-                        <figure class="portrait">
-                            @if (Decor.Portrait(h.Id) is { } img)
-                            {
-                                <img src="@img" alt="@($"Portrait de {h.Nom}")" />
-                            }
-                            else
-                            {
-                                <span class="portrait-initiale" aria-hidden="true">@Decor.Initiale(h.Nom)</span>
-                            }
-                        </figure>
-                        <div class="habitant-texte">
-                            <h3>@h.Nom</h3>
-                            <p class="metier">@h.Metier</p>
-                            <p class="habitant-etat">
-                                <span class="mefiance" aria-label="@($"Méfiance {h.Mefiance} sur {Habitant.MefianceMax}")">
-                                    Méfiance
-                                    @for (var m = 1; m <= Habitant.MefianceMax; m++)
-                                    {
-                                        <i class="@(m <= h.Mefiance ? "pleine" : "")"></i>
-                                    }
-                                </span>
-                                <span class="restants">@Compte(h.Restants, "souvenir")</span>
-                            </p>
-                        </div>
-                        @if (options.Count > 0)
-                        {
-                            <div class="habitant-actions">
-                                @foreach (var o in options)
-                                {
-                                    var option = o;
-                                    <button class="action @Classe(option.Type)" disabled="@(!option.Possible)"
-                                            @onclick="() => Vm.Prevoir(option.Type, option.Cible, option.Souvenir)">
-                                        <svg aria-hidden="true"><use href="#@Symbole(option.Type)" /></svg>@option.Libelle
-                                    </button>
-                                }
-                            </div>
-                        }
-                        else
-                        {
-                            <p class="aide habitant-loin">Marchez jusqu'ici pour lui parler.</p>
-                        }
-                    </article>
-                }
-            </div>
-
-            <aside class="plan" aria-labelledby="titre-plan">
-                <h2 id="titre-plan">Vos pas prévus</h2>
-                <p class="trajet">Départ : @n.LieuDe(sonneur.LieuId).Nom. Arrivée : @Vm.LieuPrevu(sonneur).</p>
-                @{
-                    var plan = Vm.Plan(sonneur);
-                }
-                @if (plan.Count == 0)
-                {
-                    <p class="vide">Aucun pas pour l'instant. Touchez un lieu sur la carte, puis une action.</p>
-                }
-                else
-                {
-                    <ol class="pas-prevus">
-                        @foreach (var p in plan)
-                        {
-                            var index = p.Index;
-                            <li>
-                                <span class="pas-libelle">@p.Libelle</span>
-                                <span class="pas-cout">@(p.Cout == 0 ? "gratuit" : p.Cout == 1 ? "1 souffle" : $"{p.Cout} souffles")</span>
-                                <button class="retirer" aria-label="@($"Retirer : {p.Libelle}")" @onclick="() => Vm.Retirer(index)">Retirer</button>
-                            </li>
-                        }
-                    </ol>
-                }
-                @if (Vm.PeutFouiller)
-                {
-                    <button class="bouton discret" @onclick="() => Vm.Prevoir(TypeAction.Fouiller)">
-                        <svg aria-hidden="true"><use href="#sym-ecume" /></svg>Fouiller la grève, 1 souffle : une carte, un signe à lire
-                    </button>
-                }
-                <button class="bouton principal grand" disabled="@Vm.Occupe" @onclick="Vm.ValiderMesPasAsync">Valider mes pas</button>
-                <p class="aide">Les souffles que vous ne dépensez pas sont gardés pour le glas. À la fin du sablier, vos pas prévus sont validés tels quels.</p>
-            </aside>
-        </div>
-    </section>
+    <ChoixSecret Vue="Vm.VuePas(sonneur)" Secondes="Vm.SecondesRestantes" Duree="Vm.DureeDuSablier" Occupe="Vm.Occupe"
+                 Prevoir="a => Vm.Prevoir(a.Type, a.Cible, a.Souvenir)" Retirer="Vm.Retirer" Valider="Vm.ValiderMesPasAsync" />
 }
 
 @code {
-    private const double Tour = 2 * Math.PI * 44;
-    private string? _lieuVu;
-
-    /// <summary>La rue qui monte du Port au Palais, d'un lieu à l'autre.</summary>
-    private static string Chemin(Nuit n) => string.Join(" ", n.Lieux.OrderBy(l => l.Altitude).Select(l =>
-    {
-        var (x, y) = Decor.Place(l.Id, l.Altitude);
-        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{x},{y}");
-    }));
     private readonly CancellationTokenSource _arret = new();
-
-    private string Decalage =>
-        (Tour * (1 - (double)Vm.SecondesRestantes / Vm.DureeDuSablier)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     protected override void OnInitialized() => _ = Sablier(_arret.Token);
 
@@ -209,20 +24,6 @@
         }
         catch (OperationCanceledException) { }
     }
-
-    private static string Compte(int n, string mot) => n > 1 ? $"{n} {mot}s" : $"{n} {mot}";
-
-    private static string Classe(TypeAction t) => t.ToString().ToLowerInvariant();
-
-    private static string Symbole(TypeAction t) => t switch
-    {
-        TypeAction.Parler => "sym-parler",
-        TypeAction.Convaincre => "sym-convaincre",
-        TypeAction.Ancrer => "sym-ancrer",
-        TypeAction.Ecouter => "sym-souffle",
-        TypeAction.Fouiller => "sym-ecume",
-        _ => "sym-pas",
-    };
 
     public void Dispose()
     {

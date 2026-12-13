@@ -40,7 +40,7 @@ public sealed class ConteurIA(IChatClient client, ConteurEcrit faits) : IConteur
 
     private static bool Marquant(Evenement e) =>
         e is MareeMonte or MareeTient or LieuEnglouti or ChantJoue or FausseNote or NuitGagnee or NuitPerdue or NotesReunies or DesLances
-            or SouvenirOublie or BasculeRevelee or DernierGlasTente;
+            or SouvenirOublie or BasculeRevelee or DernierGlasTente or DernierMot or SouvenirSauve;
 }
 
 /// <summary>Essaie l'IA ; si elle se tait, se trompe ou traîne, le conteur écrit prend le relais. La partie ne s'arrête jamais.</summary>

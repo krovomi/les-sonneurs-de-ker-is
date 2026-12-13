@@ -29,6 +29,13 @@ public static class Decor
         _ => (altitude % 2 == 0 ? 35 : 68, 88 - altitude * 12.5),
     };
 
+    /// <summary>Le jeton d'un Sonneur sur la carte : son numéro (« Sonneur 2 » donne 2), sinon l'initiale de son prénom.</summary>
+    public static string Jeton(string nom)
+    {
+        var dernier = nom.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? nom;
+        return dernier.All(char.IsDigit) && dernier.Length > 0 ? dernier : nom[..1].ToUpperInvariant();
+    }
+
     public static string Pct(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
 
     /// <summary>L'initiale d'un nom, pour le médaillon quand il n'y a pas de portrait (« Le roi Gradlon » donne G).</summary>

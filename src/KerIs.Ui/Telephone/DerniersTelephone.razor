@@ -1,0 +1,15 @@
+@* Ce que le conteur vient de raconter à la table, en sous-titres sur le téléphone. *@
+
+@if (Lignes.Count > 0)
+{
+    <div class="derniers" aria-live="polite">
+        @foreach (var ligne in Lignes)
+        {
+            <p class="ton-@ligne.Ton.ToString().ToLowerInvariant()">@ligne.Texte</p>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<LigneVue> Lignes { get; set; } = [];
+}

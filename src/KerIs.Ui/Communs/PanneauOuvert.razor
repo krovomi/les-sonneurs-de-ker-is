@@ -84,37 +84,11 @@
                 break;
 
             case Panneau.Regles:
-                <div class="onglets" role="group" aria-label="Niveau de détail">
-                    <button class="onglet" aria-pressed="@(!Vm.ReglesDetaillees)" @onclick="() => Vm.OuvrirRegles(false)">En 2 minutes</button>
-                    <button class="onglet" aria-pressed="@Vm.ReglesDetaillees" @onclick="() => Vm.OuvrirRegles(true)">Détaillées</button>
-                </div>
-                if (!Vm.ReglesDetaillees)
-                {
-                    <p class="regle-but">@Regles.But</p>
-                    <div class="regles-courtes">
-                        @foreach (var etape in Regles.EnDeuxMinutes)
-                        {
-                            <section class="etape">
-                                <h3>@etape.Titre</h3>
-                                <p>@etape.Texte</p>
-                            </section>
-                        }
-                    </div>
-                    <button class="lien" @onclick="() => Vm.OuvrirRegles(true)">Tout le détail des règles</button>
-                }
-                else
-                {
-                    foreach (var rubrique in Regles.Detaillees)
-                    {
-                        <details class="rubrique">
-                            <summary>@rubrique.Titre</summary>
-                            @foreach (var paragraphe in rubrique.Paragraphes)
-                            {
-                                <p>@paragraphe</p>
-                            }
-                        </details>
-                    }
-                }
+                <ReglesContenu Detaillees="Vm.ReglesDetaillees" Changer="d => Vm.OuvrirRegles(d)" />
+                break;
+
+            case Panneau.Appareils:
+                <SalleTablette Vm="Vm" Complet="true" />
                 break;
         }
     </div>
@@ -126,6 +100,7 @@
         Panneau.Recit => "Le récit de la nuit",
         Panneau.Carnet => "Le carnet des souvenirs",
         Panneau.Signes => "Les signes sous l'encre",
+        Panneau.Appareils => "La salle des téléphones",
         _ => Vm.ReglesDetaillees ? "Les règles détaillées" : "Les règles en 2 minutes",
     };
 }

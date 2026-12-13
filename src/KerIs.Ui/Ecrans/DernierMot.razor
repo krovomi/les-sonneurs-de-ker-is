@@ -1,0 +1,49 @@
+@* Le dernier mot : au ressac, un habitant dit une dernière fois le début d'un souvenir menacé. La table a quelques secondes pour le sauver. *@
+@inherits EcranBase
+@implements IDisposable
+
+@if (Vm.DernierMot is { } mot && Vm.Nuit is { } n)
+{
+    <section class="passage dernier-mot">
+        <p class="consigne">Ressac, marée @n.Maree</p>
+        <h1>Le dernier mot @(Grammaire.De(mot.Habitant.Nom))</h1>
+        <blockquote class="secret">« @mot.Extrait »</blockquote>
+        <p class="aide-passage">
+            La mer va prendre ce souvenir. Une perle le sauve : la mer prendra le suivant à sa place.
+            Il reste @n.Perles perle@(S(n.Perles)).
+        </p>
+        <p class="sablier-mot @(Vm.SecondesDuMot <= 3 ? "presse" : "")" role="timer" aria-live="polite">@Vm.SecondesDuMot</p>
+        <div class="choix-deux">
+            <button class="bouton principal" disabled="@Vm.Occupe" @onclick="Vm.SauverLeDernierMotAsync">
+                Poser une perle<small>le souvenir est ancré, la mer ne l'aura pas</small>
+            </button>
+            <button class="bouton discret" disabled="@Vm.Occupe" @onclick="Vm.LaisserPartirAsync">
+                Le laisser partir<small>la perle reste pour plus tard</small>
+            </button>
+        </div>
+    </section>
+}
+
+@code {
+    private readonly CancellationTokenSource _arret = new();
+
+    protected override void OnInitialized() => _ = Compter(_arret.Token);
+
+    /// <summary>Une seconde de moins à chaque battement, tant que cet écran est affiché.</summary>
+    private async Task Compter(CancellationToken ct)
+    {
+        using var minuterie = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await minuterie.WaitForNextTickAsync(ct))
+                await InvokeAsync(Vm.TicAsync);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    public void Dispose()
+    {
+        _arret.Cancel();
+        _arret.Dispose();
+    }
+}

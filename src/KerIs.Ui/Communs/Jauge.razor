@@ -1,10 +1,11 @@
 @* Le bandeau du haut : le monogramme, la piste des huit marées, les paquets et réserves, et les panneaux. *@
 @inherits EcranBase
+@inject SalleHote Salle
 
 <header class="jauge">
     <div class="jauge-marque">
         <svg class="mono" viewBox="0 0 300 300" aria-hidden="true"><use href="#monoKeris" /></svg>
-        <span class="jauge-nuit">Nuit 1</span>
+        <span class="jauge-nuit">Nuit @(Vm.Nuit?.NuitDeLaCampagne ?? 1)</span>
     </div>
 
     @if (Vm.Nuit is { } n)
@@ -37,6 +38,13 @@
                 <svg aria-hidden="true"><use href="#sym-cle" /></svg><span>Signes</span>
             </button>
         }
+        <button class="outil @Actif(Panneau.Appareils)" aria-pressed="@(Vm.Panneau == Panneau.Appareils)" @onclick="() => Vm.Ouvrir(Panneau.Appareils)">
+            <svg aria-hidden="true"><use href="#sym-telephone" /></svg><span>Téléphones</span>
+            @if (Salle.Ouverte)
+            {
+                <b class="pastille" aria-label="@($"{Salle.Presents} relié{S(Salle.Presents)}")">@Salle.Presents</b>
+            }
+        </button>
         <button class="outil @Actif(Panneau.Regles)" aria-pressed="@(Vm.Panneau == Panneau.Regles)" @onclick="() => Vm.OuvrirRegles(false)">
             <svg aria-hidden="true"><use href="#sym-note" /></svg><span>Règles</span>
         </button>
@@ -47,8 +55,8 @@
     private static string Classe(Nuit n, int m)
     {
         var c = m < n.Maree ? "passee" : m == n.Maree ? "actuelle" : "avenir";
-        if (m == Nuit.MareeDeLaBascule) c += " repere-bascule";
-        if (m == Nuit.MareeDuDernierGlas) c += " repere-glas";
+        if (m == Nuit.MareeDeLaBascule && n.AvecBascule) c += " repere-bascule";
+        if (m == Nuit.MareeDuDernierGlas && n.AvecDernierGlas) c += " repere-glas";
         if (m == Nuit.MareeFatale) c += " repere-fatale";
         return c;
     }

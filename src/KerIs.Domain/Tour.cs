@@ -86,3 +86,34 @@ public static class Signes
         _ => s.ToString(),
     };
 }
+
+/// <summary>Le don d'un Sonneur, tiré au début de la nuit : chacun a un pouvoir à lui, et la table compte sur lui.</summary>
+public enum Don { Veilleur, Brodeuse, Passeur, Chanteuse, Pecheur }
+
+public static class Dons
+{
+    public static IReadOnlyList<Don> Tous { get; } = Enum.GetValues<Don>();
+
+    public static string Nom(Don d) => d switch
+    {
+        Don.Veilleur => "le Veilleur",
+        Don.Brodeuse => "la Brodeuse",
+        Don.Passeur => "le Passeur",
+        Don.Chanteuse => "la Chanteuse",
+        Don.Pecheur => "le Pêcheur",
+        _ => d.ToString(),
+    };
+
+    /// <summary>Le nom avec sa majuscule, pour un titre.</summary>
+    public static string Titre(Don d) => char.ToUpperInvariant(Nom(d)[0]) + Nom(d)[1..];
+
+    public static string Texte(Don d) => d switch
+    {
+        Don.Veilleur => "Il voit venir la mer : à chaque marée, il lit en secret la prochaine carte de ressac.",
+        Don.Brodeuse => "Une fois par nuit, elle ancre un souvenir sans perle : son fil suffit.",
+        Don.Passeur => "Il connaît les ponts : sa première marche de chaque marée ne coûte pas de souffle.",
+        Don.Chanteuse => "Une fois par nuit, elle rattrape une fausse note : la marée ne monte pas.",
+        Don.Pecheur => "Il lit la houle : à chaque marée, la première vague de ses dés devient écume.",
+        _ => "",
+    };
+}

@@ -10,6 +10,9 @@ public sealed partial class Nuit
     private readonly Dictionary<int, List<ActionPrevue>> _plans = [];
     private readonly HashSet<int> _choisis = [];
     private readonly HashSet<int> _ecouteCetteMaree = [];
+    private readonly HashSet<int> _marcheOfferte = [];
+    private readonly HashSet<int> _vagueApaisee = [];
+    private bool _filDeLaBrodeuse;
 
     /// <summary>Les actions qu'un Sonneur a prévues pour ce Pas. Personne d'autre ne les voit avant le dévoilement.</summary>
     public IReadOnlyList<ActionPrevue> PlanDe(int sonneur) => _plans.TryGetValue(sonneur, out var p) ? p : [];
@@ -18,7 +21,25 @@ public sealed partial class Nuit
 
     public bool TousOntChoisi => Sonneurs.All(s => _choisis.Contains(s.Numero));
 
-    public int SoufflesPrevus(int sonneur) => PlanDe(sonneur).Sum(a => a.Cout);
+    public int SoufflesPrevus(int sonneur) => Enumerable.Range(0, PlanDe(sonneur).Count).Sum(i => CoutPrevu(sonneur, i));
+
+    /// <summary>Ce que coûtera l'action prévue à cette place : la première marche du Passeur est offerte.</summary>
+    public int CoutPrevu(int sonneur, int index)
+    {
+        var plan = PlanDe(sonneur);
+        var a = plan[index];
+        return a.Type == TypeAction.Marcher && MarcheOfferte(sonneur) && plan.Take(index).All(x => x.Type != TypeAction.Marcher) ? 0 : a.Cout;
+    }
+
+    /// <summary>Ce que coûterait une action de plus dans le plan de ce Sonneur.</summary>
+    public int CoutDe(int sonneur, TypeAction type) =>
+        type == TypeAction.Marcher && MarcheOfferte(sonneur) && PlanDe(sonneur).All(a => a.Type != TypeAction.Marcher) ? 0 : Actions.Cout(type);
+
+    /// <summary>Vrai tant que le Passeur n'a pas fait sa marche offerte de cette marée.</summary>
+    public bool MarcheOfferte(int sonneur) => SonneurDe(sonneur).Don == Don.Passeur && !_marcheOfferte.Contains(sonneur);
+
+    /// <summary>Vrai tant que la Brodeuse n'a pas ancré son souvenir sans perle de la nuit.</summary>
+    public bool FilDisponible(int sonneur) => SonneurDe(sonneur).Don == Don.Brodeuse && !_filDeLaBrodeuse;
 
     /// <summary>Là où le Sonneur sera après ses marches prévues : c'est là qu'il pourra parler, ancrer ou fouiller.</summary>
     public string LieuPrevu(int sonneur) => PlanDe(sonneur).LastOrDefault(a => a.Type == TypeAction.Marcher)?.Cible ?? SonneurDe(sonneur).LieuId;
@@ -68,7 +89,7 @@ public sealed partial class Nuit
                 }
                 break;
         }
-        var cout = Actions.Cout(type);
+        var cout = CoutDe(numero, type);
         if (SoufflesPrevus(numero) + cout > s.Souffles)
             throw new KerIsException("souffle", $"{s.Nom} n'a plus assez de souffle pour {Actions.Verbe(type)}.");
         if (!_plans.TryGetValue(numero, out var plan)) _plans[numero] = plan = [];
@@ -164,7 +185,8 @@ public sealed partial class Nuit
         var l = LieuDe(lieuId);
         if (s.LieuId == l.Id) throw new KerIsException("deja_la", $"{s.Nom} est déjà là : {l.Nom}.");
         if (l.Englouti) throw new KerIsException("englouti", $"{l.Nom} est sous la mer.");
-        Payer(s, 1);
+        if (MarcheOfferte(numero)) _marcheOfferte.Add(numero);
+        else Payer(s, 1);
         s.LieuId = l.Id;
         return [new SonneurMarche(s, l)];
     }
@@ -193,7 +215,13 @@ public sealed partial class Nuit
         var (s, h) = Rencontre(numero, habitantId);
         Payer(s, 2);
         var faces = Enumerable.Range(0, DesPour(h)).Select(_ => De.Lancer(_hasard)).ToList();
-        var ev = new List<Evenement> { new DesLances(h, faces) };
+        var ev = new List<Evenement> { new DesLances(h, faces.ToList()) };
+        if (s.Don == Don.Pecheur && !_vagueApaisee.Contains(numero) && faces.IndexOf(FaceDe.Vague) is >= 0 and var v)
+        {
+            faces[v] = FaceDe.Ecume;
+            _vagueApaisee.Add(numero);
+            ev.Add(new VagueApaisee(s, h));
+        }
         var succes = faces.Count(f => f is FaceDe.Perle or FaceDe.Cloche);
         var requis = SuccesRequis(h);
         if (succes >= requis)
@@ -221,11 +249,13 @@ public sealed partial class Nuit
         var souvenir = index < 0 ? h.ProchainOubli
             : index < h.Souvenirs.Count && h.Souvenirs[index].Etat == EtatSouvenir.Present ? h.Souvenirs[index] : null;
         if (souvenir is null) throw new KerIsException("rien_a_ancrer", $"La mer ne menace plus ce souvenir {Grammaire.De(h.Nom)}.");
-        if (Perles == 0) throw new KerIsException("perles", "Il ne reste plus de perle.");
+        var fil = FilDisponible(numero);
+        if (!fil && Perles == 0) throw new KerIsException("perles", "Il ne reste plus de perle.");
         Payer(s, 1);
-        Perles--;
+        if (fil) _filDeLaBrodeuse = true;
+        else Perles--;
         souvenir.Etat = EtatSouvenir.Ancre;
-        return Conclure([new SouvenirAncre(h, souvenir)]);
+        return Conclure([new SouvenirAncre(h, souvenir, fil)]);
     }
 
     /// <summary>
@@ -273,6 +303,8 @@ public sealed partial class Nuit
         _plans.Clear();
         _choisis.Clear();
         _ecouteCetteMaree.Clear();
+        _marcheOfferte.Clear();
+        _vagueApaisee.Clear();
         Phase = Phase.Pas;
     }
 }
