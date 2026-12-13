@@ -1,4 +1,5 @@
-@* Avant le choix secret : la tablette passe au Sonneur suivant, dans l'ordre de la marée. *@
+@* Avant le choix secret : la tablette passe au Sonneur suivant, dans l'ordre de la marée.
+   Les Sonneurs reliés choisissent en même temps sur leur téléphone ; la tablette les attend à la fin de son tour. *@
 @inherits EcranBase
 
 @if (Vm.SonneurQuiChoisit is { } sonneur && Vm.Nuit is { } n)
@@ -13,6 +14,17 @@
             Rien ne se joue avant le dévoilement : les autres ne verront vos pas qu'à ce moment-là.
         </p>
         <button class="bouton principal grand" @onclick="Vm.PretAChoisir">Je suis prêt, retourner le sablier</button>
+        <SurLesTelephones Vm="Vm" />
+    </section>
+}
+else if (Vm.Nuit is { } nuit && Vm.TelephonesEnAttente.Count > 0)
+{
+    <section class="passage">
+        <Derniers Vm="Vm" />
+        <p class="consigne">Les pas en secret, marée @nuit.Maree</p>
+        <h1>Les téléphones choisissent</h1>
+        <p class="aide-passage">Le dévoilement commence quand tous ont validé, ou quand leur sablier est vide.</p>
+        <SurLesTelephones Vm="Vm" />
     </section>
 }
 

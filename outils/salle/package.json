@@ -1,0 +1,12 @@
+{
+  "name": "keris-salle",
+  "private": true,
+  "description": "Le canal de la salle des Sonneurs de Kêr-Is : WebRTC sans serveur (Trystero), rassemblé en un seul fichier pour le jeu.",
+  "scripts": {
+    "build": "esbuild salle.src.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof \"--banner:js=/* Les Sonneurs de Kêr-Is, canal de la salle. Contient Trystero et noble-secp256k1 (licence MIT) : voir salle.LICENCES.txt. */\" --outfile=../../src/KerIs.Ui/wwwroot/salle.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "trystero": "0.27.0"
+  }
+}

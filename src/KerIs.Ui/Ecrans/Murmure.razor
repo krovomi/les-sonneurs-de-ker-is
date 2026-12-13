@@ -6,6 +6,14 @@
     <section class="passage">
         <Derniers Vm="Vm" />
         <p class="consigne">Les murmures, marée @n.Maree</p>
+        @if (Vm.MurmureSurTelephone)
+        {
+            <h1>@sonneur.Nom lit son murmure sur son téléphone</h1>
+            <p class="aide-passage">Le murmure ne s'affiche que là. Il se garde ou se dit à la table depuis le téléphone.</p>
+            <button class="bouton discret" @onclick="Vm.ReprendreLeMurmure">Le lire plutôt sur la tablette</button>
+        }
+        else
+        {
         <h1>Passez la tablette à @sonneur.Nom</h1>
         @if (!Vm.MurmureVisible)
         {
@@ -23,6 +31,7 @@
                     Le dire à la table<small>il entre au journal, et la table gagne un jeton cloche</small>
                 </button>
             </div>
+        }
         }
     </section>
 }

@@ -38,6 +38,8 @@ public static class Regles
             "Deux joueurs par Sonneur. Le Pas tient la tablette, décide où aller, ce qu'on fouille et ce qu'on ancre ; l'Oreille décide à qui parler, qui convaincre, et peut écouter un habitant gratuitement. Les rôles s'échangent à chaque marée."),
         new("Vœux et signes",
             "Chacun reçoit un vœu secret ; accompli, il vaut un autocollant d'héritage. Fouiller la grève donne une carte : une carte noyée ou de braise cache un signe sous son encre, l'appli dit ce qu'il cache cette nuit."),
+        new("Les téléphones",
+            "Facultatif : la tablette ouvre la salle des téléphones, chacun scanne le code et prend sa place. Vœu, murmures, pas et signes s'affichent alors sur son téléphone, et tous choisissent leurs pas en même temps."),
     ];
 
     public static IReadOnlyList<Rubrique> Detaillees { get; } =
@@ -126,6 +128,12 @@ public static class Regles
             "Par défaut, un conteur écrit raconte la nuit, sans réseau ni compte. La voix de l'appareil peut le lire à voix haute.",
             "Dans « Conteur IA », vous pouvez brancher le modèle gratuit de votre choix : un ordinateur de la maison avec Ollama ou LM Studio, ou une offre gratuite en ligne compatible OpenAI.",
             "L'IA ne fait que raconter. Les règles, les dés et les souvenirs viennent toujours du jeu, et si l'IA se tait, le conteur écrit reprend."]),
+        new("Les téléphones des joueurs", [
+            "Les téléphones sont facultatifs : sans eux, la tablette passe de main en main. Avec eux, la tablette reste au centre, pour tous, et chacun garde ses secrets dans sa main.",
+            "Sur l'accueil, touchez « Ouvrir la salle des téléphones ». Chaque joueur scanne le code avec l'appareil photo de son téléphone, ou ouvre le jeu, touche « Rejoindre une table » et tape le code de six signes. Il choisit sa place et peut donner son prénom. Rien à installer : le navigateur suffit.",
+            "Pendant la nuit, le téléphone affiche à son seul joueur son vœu, ses murmures et le secret des signes qu'il lit (chaque grève fouillée donne une lecture, pour toute la table). Pendant les pas, tous les téléphones choisissent en même temps, avec un sablier commun de 90 secondes ; la tablette fait choisir à tour de rôle ceux qui n'ont pas de téléphone. En duo, les deux téléphones du Sonneur composent le même plan.",
+            "Le bouton « Téléphones » de la tablette montre chaque appareil relié : sa place, ce qu'il fait, la qualité du lien. La tablette peut déplacer une place, et reprendre à son compte un vœu, un murmure ou des pas si un téléphone se tait. Un téléphone qui revient retrouve sa place.",
+            "Les appareils se parlent directement, sans compte ni serveur payant. Il leur faut internet pour se trouver, et le même Wi-Fi est conseillé."]),
         new("Les coffrets scellés", [
             "La boîte contient cinq coffrets scellés. L'appli dit quand ouvrir chacun : la Plongée à la nuit 2, le Pacte d'Ahès à la nuit 3, les Écluses à la nuit 5, les Noyés à la nuit 8 et le Chant de Kêr-Is à la nuit 12.",
             "Chaque coffret ajoute une seule règle, expliquée dans l'appli au moment où on l'ouvre : Plonger et l'Air, le pacte d'Ahès, les clés et les écluses, les Revenants, puis la finale. À 8 joueurs et plus, deux pactes d'Ahès entrent en jeu dès la nuit 3."]),

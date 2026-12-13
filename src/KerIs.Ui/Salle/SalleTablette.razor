@@ -1,0 +1,129 @@
+@* La salle des téléphones sur la tablette : le code à scanner, puis chaque appareil relié, sa place et ce qu'il fait.
+   En petit sur l'accueil, en grand dans le panneau « Téléphones », où la tablette peut aussi déplacer les places. *@
+@inherits EcranBase
+@inject SalleHote Salle
+@inject CanalNavigateur Canal
+@inject NavigationManager Nav
+
+<section class="salle @(Complet ? "complete" : "carte")" aria-labelledby="@(Complet ? null : "titre-salle")">
+    @if (!Complet)
+    {
+        <h2 id="titre-salle">Les téléphones des joueurs</h2>
+    }
+
+    @if (!Salle.Ouverte)
+    {
+        <p>Chaque joueur peut suivre la nuit sur son téléphone : il y lit son vœu et ses murmures en secret, et choisit ses pas en même temps que les autres. La tablette reste la table de tous.</p>
+        <button class="bouton principal" disabled="@_ouverture" @onclick="OuvrirAsync">
+            <svg aria-hidden="true"><use href="#sym-telephone" /></svg>Ouvrir la salle des téléphones
+        </button>
+        <p class="aide">Les appareils se relient directement entre eux, sans compte ni serveur payant. Il faut internet pour qu'ils se trouvent, et le même Wi-Fi est conseillé.</p>
+    }
+    else
+    {
+        <div class="salle-entree">
+            <CodeQr Texte="@Adresse" Legende="@($"Code QR pour rejoindre la salle {CodeSalle.Afficher(Salle.Code!)}")" />
+            <div class="salle-code">
+                <p class="consigne">Code de la salle</p>
+                <p class="code-salle"><span aria-hidden="true">@CodeSalle.Afficher(Salle.Code!)</span><span class="visually-hidden">@Epele</span></p>
+                <p class="aide">Scannez le code avec l'appareil photo du téléphone. Ou ouvrez le jeu, touchez « Rejoindre une table » et tapez ce code.</p>
+            </div>
+        </div>
+
+        <h3 class="salle-titre-liste">@Compte</h3>
+        @if (Salle.Appareils.Count == 0)
+        {
+            <p class="vide">Aucun appareil pour l'instant. Les joueurs sans téléphone jouent sur la tablette, comme d'habitude.</p>
+        }
+        else
+        {
+            <ul class="appareils">
+                @foreach (var a in Salle.Appareils)
+                {
+                    var appareil = a;
+                    <li class="appareil @(a.Present ? "" : "absent")">
+                        <svg class="appareil-type" aria-hidden="true"><use href="#@Icone(a.Type)" /></svg>
+                        <div class="appareil-qui">
+                            <strong>@(a.NomJoueur ?? "Sans place")</strong>
+                            <span class="appareil-modele">@a.Modele@(a.Detail.Length > 0 ? $", {a.Detail}" : "")</span>
+                        </div>
+                        <span class="appareil-activite">@a.Activite</span>
+                        <span class="appareil-reseau @(a.Present ? "" : "coupe")">@Reseau(a)</span>
+                        @if (Complet)
+                        {
+                            <div class="appareil-actions">
+                                <label class="appareil-place">
+                                    <span class="visually-hidden">Place de cet appareil, @a.Modele</span>
+                                    <select @onchange="e => Placer(appareil.Id, e.Value?.ToString())">
+                                        <option value="" selected="@(a.Joueur is null)">Sans place</option>
+                                        @foreach (var place in Salle.Places)
+                                        {
+                                            <option value="@place.Joueur" selected="@(a.Joueur == place.Joueur)">@place.Nom</option>
+                                        }
+                                    </select>
+                                </label>
+                                @if (!a.Present)
+                                {
+                                    <button class="bouton petit discret" @onclick="() => Salle.Liberer(appareil.Id)">Oublier</button>
+                                }
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="ligne-boutons">
+            @if (!Complet)
+            {
+                <button class="bouton petit discret" @onclick="() => Vm.Ouvrir(Panneau.Appareils)">Gérer les places</button>
+            }
+            <button class="bouton petit discret" @onclick="Salle.FermerAsync">Fermer la salle</button>
+        </div>
+    }
+
+    @if (Salle.Probleme is { } probleme)
+    {
+        <p class="probleme" role="alert">@probleme</p>
+    }
+</section>
+
+@code {
+    /// <summary>En grand, dans le panneau : on peut changer les places et oublier un appareil parti.</summary>
+    [Parameter] public bool Complet { get; set; }
+
+    private bool _ouverture;
+
+    private string Adresse => Salle.AdresseRejoindre(Nav.BaseUri);
+
+    private string Epele => string.Join(" ", Salle.Code!.ToCharArray());
+
+    private string Compte => Salle.Presents switch
+    {
+        0 => "Appareils reliés",
+        1 => "1 appareil relié",
+        var n => $"{n} appareils reliés",
+    };
+
+    private async Task OuvrirAsync()
+    {
+        _ouverture = true;
+        try { await Salle.OuvrirAsync(local: Canal.Local); }
+        finally { _ouverture = false; }
+    }
+
+    private void Placer(string appareil, string? valeur)
+    {
+        if (int.TryParse(valeur, out var joueur)) Salle.Attribuer(appareil, joueur);
+        else Salle.Liberer(appareil);
+    }
+
+    private static string Reseau(AppareilRelie a) => !a.Present ? "hors ligne" : a.Latence is { } ms ? $"{ms} ms" : "relié";
+
+    private static string Icone(TypeAppareil t) => t switch
+    {
+        TypeAppareil.Tablette => "sym-tablette",
+        TypeAppareil.Ordinateur => "sym-ordinateur",
+        _ => "sym-telephone",
+    };
+}

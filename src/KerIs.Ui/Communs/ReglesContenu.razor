@@ -1,0 +1,38 @@
+@* Les règles, en 2 minutes ou détaillées : le même contenu sur la tablette et sur le téléphone. *@
+
+<div class="onglets" role="group" aria-label="Niveau de détail">
+    <button class="onglet" aria-pressed="@(!Detaillees)" @onclick="() => Changer.InvokeAsync(false)">En 2 minutes</button>
+    <button class="onglet" aria-pressed="@Detaillees" @onclick="() => Changer.InvokeAsync(true)">Détaillées</button>
+</div>
+@if (!Detaillees)
+{
+    <p class="regle-but">@Regles.But</p>
+    <div class="regles-courtes">
+        @foreach (var etape in Regles.EnDeuxMinutes)
+        {
+            <section class="etape">
+                <h3>@etape.Titre</h3>
+                <p>@etape.Texte</p>
+            </section>
+        }
+    </div>
+    <button class="lien" @onclick="() => Changer.InvokeAsync(true)">Tout le détail des règles</button>
+}
+else
+{
+    foreach (var rubrique in Regles.Detaillees)
+    {
+        <details class="rubrique">
+            <summary>@rubrique.Titre</summary>
+            @foreach (var paragraphe in rubrique.Paragraphes)
+            {
+                <p>@paragraphe</p>
+            }
+        </details>
+    }
+}
+
+@code {
+    [Parameter] public bool Detaillees { get; set; }
+    [Parameter] public EventCallback<bool> Changer { get; set; }
+}
