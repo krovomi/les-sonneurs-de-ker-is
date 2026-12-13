@@ -129,7 +129,7 @@ jobs:
           APK=$(ls sortie/android/*-Signed.apk | head -1)
           cp "$APK" livraison/KerIs.apk
           ls -la livraison
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: appli-android
           path: livraison/KerIs.apk
@@ -149,7 +149,7 @@ jobs:
         run: dotnet workload install maui-ios
       - name: Fabriquer l'IPA non signée
         run: bash outils/fabriquer-ios.sh
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: appli-ios
           path: livraison/KerIs.ipa
@@ -166,7 +166,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           pattern: appli-*
           merge-multiple: true
@@ -191,10 +191,16 @@ jobs:
             echo "**Dans un navigateur, sur tout appareil** : $SITE. « Ajouter à l'écran d'accueil » l'installe comme une appli, et elle se joue ensuite sans réseau."
           } > "$NOTES"
           DEPOT="${{ github.repository }}"
+          # Les liens « latest » ne doivent jamais perdre un fichier : une version incomplète n'est pas marquée la plus récente.
+          DERNIERE="--latest"
+          if [ ! -f livraison/KerIs.apk ] || [ ! -f livraison/KerIs.ipa ]; then
+            DERNIERE="--latest=false"
+            echo "::warning::Version incomplète : elle ne remplace pas la précédente dans les liens de téléchargement."
+          fi
           if gh release view "v$VERSION_AFFICHEE" --repo "$DEPOT" > /dev/null 2>&1; then
             gh release upload "v$VERSION_AFFICHEE" livraison/* --repo "$DEPOT" --clobber
           else
             gh release create "v$VERSION_AFFICHEE" livraison/* \
               --repo "$DEPOT" --target "$GITHUB_SHA" \
-              --title "Les Sonneurs de Kêr-Is $VERSION_AFFICHEE" --notes-file "$NOTES" --latest
+              --title "Les Sonneurs de Kêr-Is $VERSION_AFFICHEE" --notes-file "$NOTES" "$DERNIERE"
           fi
