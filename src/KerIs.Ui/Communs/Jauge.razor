@@ -1,5 +1,6 @@
 @* Le bandeau du haut : le monogramme, la piste des huit marées, les paquets et réserves, et les panneaux. *@
 @inherits EcranBase
+@inject SalleHote Salle
 
 <header class="jauge">
     <div class="jauge-marque">
@@ -37,6 +38,13 @@
                 <svg aria-hidden="true"><use href="#sym-cle" /></svg><span>Signes</span>
             </button>
         }
+        <button class="outil @Actif(Panneau.Appareils)" aria-pressed="@(Vm.Panneau == Panneau.Appareils)" @onclick="() => Vm.Ouvrir(Panneau.Appareils)">
+            <svg aria-hidden="true"><use href="#sym-telephone" /></svg><span>Téléphones</span>
+            @if (Salle.Ouverte)
+            {
+                <b class="pastille" aria-label="@($"{Salle.Presents} relié{S(Salle.Presents)}")">@Salle.Presents</b>
+            }
+        </button>
         <button class="outil @Actif(Panneau.Regles)" aria-pressed="@(Vm.Panneau == Panneau.Regles)" @onclick="() => Vm.OuvrirRegles(false)">
             <svg aria-hidden="true"><use href="#sym-note" /></svg><span>Règles</span>
         </button>

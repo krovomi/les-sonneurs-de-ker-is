@@ -3,6 +3,7 @@ using KerIs.Infrastructure;
 using KerIs.Presentation;
 using KerIs.Ui;
 using KerIs.Ui.Navigateur;
+using KerIs.Ui.Salle;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 
 // La version navigateur : la partie tourne entièrement dans la page, hors ligne une fois chargée.
@@ -14,5 +15,6 @@ builder.Services.AddSingleton<NuitService>();
 builder.Services.AddSingleton<IVoix, VoixNavigateur>();
 builder.Services.AddSingleton<IMemoire, MemoireNavigateur>();
 builder.Services.AddSingleton<TableViewModel>();
+builder.Services.AjouterLaSalle();
 
 await builder.Build().RunAsync();

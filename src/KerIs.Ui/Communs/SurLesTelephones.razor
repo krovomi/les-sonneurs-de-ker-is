@@ -1,0 +1,26 @@
+@* Pendant les pas : les Sonneurs qui choisissent sur leur téléphone, leur sablier commun, et de quoi reprendre un téléphone muet. *@
+@inherits EcranBase
+
+@if (Vm.Nuit is { } n && Vm.SonneursSurTelephone is { Count: > 0 } telephones)
+{
+    <div class="sur-telephones">
+        <p class="consigne">
+            Sur les téléphones, en même temps@(Vm.TelephonesEnAttente.Count > 0 ? $" : encore {Vm.SecondesTelephones} s" : "")
+        </p>
+        <ul class="attente">
+            @foreach (var s in telephones)
+            {
+                var numero = s.Numero;
+                var fait = n.AChoisi(numero);
+                <li class="@(fait ? "fait" : "")">
+                    <span class="attente-nom">@s.Nom</span>
+                    <span>@(fait ? "a validé" : "choisit")</span>
+                    @if (!fait)
+                    {
+                        <button class="bouton petit discret" @onclick="() => Vm.ReprendreLePas(numero)">Reprendre sur la tablette</button>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+}

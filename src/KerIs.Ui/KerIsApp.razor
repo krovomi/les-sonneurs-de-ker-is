@@ -1,8 +1,19 @@
-@* La table de jeu entière : la mer qui monte, la jauge des marées, l'écran du moment et les panneaux. *@
+@* La table de jeu entière : la mer qui monte, la jauge des marées, l'écran du moment et les panneaux.
+   Sur le téléphone d'un joueur qui a rejoint une salle, l'écran du téléphone prend toute la place. *@
 @implements IDisposable
 @inject TableViewModel Vm
+@inject SalleHote Salle
+@inject TelephoneViewModel Telephone
+@inject CanalNavigateur Canal
+@inject IAppareilLocal Appareil
 @inject IJSRuntime Js
 
+@if (Telephone.Actif || Telephone.Saisie)
+{
+    <EcranTelephone Tel="Telephone" />
+}
+else
+{
 <div class="table @ClasseTable" style="--niveau:@Niveau" @onkeydown="Touche">
     @((MarkupString)Sprites.Tout)
 
@@ -70,6 +81,7 @@
         <PanneauOuvert Vm="Vm" />
     }
 </div>
+}
 
 @code {
     private Ecran _ecranAffiche = Ecran.Accueil;
@@ -95,7 +107,13 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // La salle et le téléphone reçoivent le réseau sur d'autres fils : tout repasse par celui de l'interface.
+        Canal.Js = Js;
+        Salle.Executer = action => InvokeAsync(action);
+        Telephone.Executer = action => InvokeAsync(action);
         Vm.Change += Redessiner;
+        Salle.Change += Redessiner;
+        Telephone.Change += Redessiner;
         await Vm.InitialiserAsync();
     }
 
@@ -103,7 +121,11 @@
     {
         try
         {
-            if (firstRender) await Js.InvokeVoidAsync("keris.garderEveille");
+            if (firstRender)
+            {
+                await Js.InvokeVoidAsync("keris.garderEveille");
+                await RejoindreDepuisLAdresseAsync();
+            }
             if (_ecranAffiche != Vm.Ecran)
             {
                 _ecranAffiche = Vm.Ecran;
@@ -124,7 +146,22 @@
         if (e.Key == "Escape" && Vm.Panneau != Panneau.Aucun) Vm.Fermer();
     }
 
+    /// <summary>Un téléphone qui a scanné le code de la tablette arrive avec ?salle=… dans l'adresse : il rejoint tout seul.</summary>
+    private async Task RejoindreDepuisLAdresseAsync()
+    {
+        var local = await Js.InvokeAsync<bool>("kerisSalle.canalLocal");
+        Canal.Local = local;
+        if (Appareil is AppareilNavigateur navigateur) navigateur.Local = local;
+        if (await Js.InvokeAsync<string?>("kerisSalle.salleDemandee") is { Length: > 0 } code)
+            await Telephone.RejoindreAsync(code, local);
+    }
+
     private void Redessiner() => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Vm.Change -= Redessiner;
+    public void Dispose()
+    {
+        Vm.Change -= Redessiner;
+        Salle.Change -= Redessiner;
+        Telephone.Change -= Redessiner;
+    }
 }

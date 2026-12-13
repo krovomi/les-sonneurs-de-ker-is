@@ -1,0 +1,40 @@
+@* Un code QR dessiné en SVG, sans image ni réseau : modules sombres sur la nacre, marge de silence comprise. *@
+@using System.Text
+@using QRCoder
+
+<svg class="code-qr" viewBox="0 0 @_taille @_taille" role="img" aria-label="@Legende" shape-rendering="crispEdges">
+    <rect width="@_taille" height="@_taille" class="code-qr-fond" />
+    <path d="@_chemin" class="code-qr-modules" />
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Texte { get; set; } = "";
+    [Parameter] public string Legende { get; set; } = "Code QR";
+
+    private string _chemin = "";
+    private int _taille = 1;
+    private string? _dessine;
+
+    protected override void OnParametersSet()
+    {
+        if (_dessine == Texte) return;
+        _dessine = Texte;
+        using var donnees = QRCodeGenerator.GenerateQrCode(Texte, QRCodeGenerator.ECCLevel.M);
+        var lignes = donnees.ModuleMatrix;
+        _taille = lignes.Count;
+        var chemin = new StringBuilder();
+        for (var y = 0; y < lignes.Count; y++)
+        {
+            var ligne = lignes[y];
+            for (var x = 0; x < ligne.Length; x++)
+            {
+                if (!ligne[x]) continue;
+                var debut = x;
+                while (x + 1 < ligne.Length && ligne[x + 1]) x++;
+                var longueur = x - debut + 1;
+                chemin.Append($"M{debut} {y}h{longueur}v1h-{longueur}z");
+            }
+        }
+        _chemin = chemin.ToString();
+    }
+}

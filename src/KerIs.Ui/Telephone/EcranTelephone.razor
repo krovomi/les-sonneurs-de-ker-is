@@ -1,0 +1,440 @@
+@* Le téléphone d'un joueur : sa place, son vœu, ses murmures, ses pas en secret et ses signes.
+   Il ne calcule rien : tout ce qu'il montre vient de la tablette, qui ne lui envoie que ce que son joueur peut voir. *@
+@implements IDisposable
+@inject IJSRuntime Js
+
+<div class="table telephone ecran-tel-@(Vue?.Ecran ?? "salle") @(Vue?.MareeHaute == true ? "haute" : "")" style="--niveau:@Niveau">
+    @((MarkupString)Sprites.Tout)
+
+    <div class="mer" aria-hidden="true">
+        <div class="crete"></div>
+        <div class="ressac"></div>
+    </div>
+
+    <header class="tel-tete">
+        <svg class="mono" viewBox="0 0 300 300" aria-hidden="true"><use href="#monoKeris" /></svg>
+        <div class="tel-qui">
+            <strong>@(Vue?.Nom ?? "Les Sonneurs de Kêr-Is")</strong>
+            <span class="tel-etat @Tel.Etat.ToString().ToLowerInvariant()">@EtatTexte</span>
+        </div>
+        @if (Tel.Actif)
+        {
+            <button class="outil" @onclick="QuitterAsync">
+                <svg aria-hidden="true"><use href="#sym-sortir" /></svg><span>Quitter</span>
+            </button>
+        }
+    </header>
+
+    @if (Tel.Etat == EtatTelephone.Relie && Vue is { Maree: { } maree } publique)
+    {
+        <p class="tel-public">
+            <span>@maree</span>
+            <span>@publique.Paquet</span>
+            <span>@publique.Bascule</span>
+            <span>@publique.Reserves</span>
+        </p>
+    }
+
+    <main id="scene" class="scene tel-scene @(Vue?.Pas is not null ? "large" : "")">
+        @if (!Tel.Actif)
+        {
+            <section class="rejoindre">
+                <h1>Rejoindre une table</h1>
+                <p class="aide-passage">Tapez le code de six signes affiché sur la tablette, dans la salle des téléphones.</p>
+                <form @onsubmit="RejoindreAsync" class="rejoindre-form">
+                    <label class="champ">
+                        <span>Code de la salle</span>
+                        <input class="code-saisie" @bind="_code" maxlength="9" placeholder="KX7 4PQ" autocomplete="off"
+                               autocapitalize="characters" spellcheck="false" enterkeyhint="go" />
+                    </label>
+                    <button class="bouton principal grand" type="submit">Rejoindre</button>
+                </form>
+                @if (Tel.Probleme is { } probleme)
+                {
+                    <p class="probleme" role="alert">@probleme</p>
+                }
+                <button class="lien" @onclick="Tel.FermerSaisie">Revenir à la table de jeu</button>
+            </section>
+        }
+        else if (Tel.Etat == EtatTelephone.Connexion)
+        {
+            <section class="passage attente-salle">
+                <p class="consigne">Salle @CodeSalle.Afficher(Tel.Code ?? "")</p>
+                <h1>On cherche la tablette…</h1>
+                <div class="vague-attente" aria-hidden="true"></div>
+                @if (_secondesDeConnexion >= 8)
+                {
+                    <p class="aide-passage">Toujours rien ? Vérifiez que la tablette a ouvert la salle des téléphones, que le code est le bon, et que les deux appareils ont internet. Le même Wi-Fi aide beaucoup.</p>
+                }
+                @if (Tel.Probleme is { } probleme)
+                {
+                    <p class="probleme" role="alert">@probleme</p>
+                }
+            </section>
+        }
+        else if (Tel.Etat is EtatTelephone.Perdu)
+        {
+            <section class="passage">
+                <p class="consigne">Salle @CodeSalle.Afficher(Tel.Code ?? "")</p>
+                <h1>La tablette ne répond plus</h1>
+                <p class="aide-passage">Elle s'est peut-être mise en veille, ou la salle a été fermée. Votre place vous attend : revenez quand la tablette est rallumée.</p>
+                <button class="bouton principal grand" @onclick="Tel.ReessayerAsync">Réessayer</button>
+            </section>
+        }
+        else if (Tel.Etat is EtatTelephone.Refuse)
+        {
+            <section class="passage">
+                <h1>Impossible d'entrer</h1>
+                <p class="aide-passage">@Tel.Probleme</p>
+                <button class="bouton principal grand" @onclick="QuitterAsync">Revenir</button>
+            </section>
+        }
+        else if (Vue is { } v)
+        {
+            switch (v.Ecran)
+            {
+                case "place":
+                    <section class="tel-place">
+                        <p class="consigne">Salle @CodeSalle.Afficher(v.Salle)</p>
+                        <h1>@v.Titre</h1>
+                        @if (v.Maree is null)
+                        {
+                            <label class="champ">
+                                <span>Votre prénom, si vous voulez : il remplace le nom de la place</span>
+                                <input @bind="_nom" maxlength="16" autocomplete="given-name" enterkeyhint="done" />
+                            </label>
+                        }
+                        <ul class="sieges">
+                            @foreach (var p in v.Places)
+                            {
+                                var index = p.Index;
+                                <li>
+                                    <button class="siege @(p.Prise ? "prise" : "")" disabled="@p.Prise" @onclick="() => PrendreAsync(index)">
+                                        <span class="siege-nom">@p.Nom</span>
+                                        <span class="siege-etat">@(p.Prise ? "Déjà sur un autre téléphone" : "Prendre cette place")</span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                    break;
+
+                case "accueil":
+                    <section class="passage">
+                        <p class="consigne">Votre place</p>
+                        <h1>@v.Nom</h1>
+                        <p class="aide-passage">@v.Titre Gardez ce téléphone près de vous : votre vœu, vos murmures et vos pas s'afficheront ici, pour vous seul.</p>
+                        <button class="bouton discret" @onclick="Tel.LibererPlaceAsync">Changer de place</button>
+                    </section>
+                    break;
+
+                case "voeu":
+                    <section class="passage">
+                        <p class="consigne">Vœu secret</p>
+                        <h1>@v.Titre</h1>
+                        @if (!v.VoeuLu && v.Voeu is { } voeu)
+                        {
+                            @if (!_voeuVisible)
+                            {
+                                <p class="aide-passage">Cachez l'écran aux autres avant de le lire.</p>
+                                <button class="bouton principal grand" @onclick="() => _voeuVisible = true">Voir mon vœu</button>
+                            }
+                            else
+                            {
+                                <blockquote class="secret">@voeu</blockquote>
+                                <p class="aide">Accompli à la fin de la nuit, il vaut un autocollant d'héritage à votre nom.</p>
+                                <button class="bouton principal grand" @onclick="VoeuLuAsync">C'est retenu, cacher</button>
+                            }
+                        }
+                        else
+                        {
+                            <p class="aide-passage">Vous pourrez le relire pendant la nuit avec « Mon vœu », en bas de l'écran.</p>
+                        }
+                    </section>
+                    break;
+
+                case "murmure":
+                    <section class="passage">
+                        <p class="consigne">Les murmures, @(v.Maree?.ToLowerInvariant())</p>
+                        <h1>@v.Titre</h1>
+                        @if (v.Murmure is { } murmure)
+                        {
+                            @if (!_murmureVisible)
+                            {
+                                <button class="bouton principal grand" @onclick="() => _murmureVisible = true">Lire mon murmure</button>
+                            }
+                            else
+                            {
+                                <blockquote class="secret">@murmure</blockquote>
+                                <div class="choix-deux">
+                                    <button class="bouton principal" @onclick="Tel.GarderMurmureAsync">
+                                        Le garder pour moi<small>un souffle de plus à cette marée, et je n'en dis rien</small>
+                                    </button>
+                                    <button class="bouton discret" @onclick="Tel.DireMurmureAsync">
+                                        Le dire à la table<small>il entre au journal, et la table gagne un jeton cloche</small>
+                                    </button>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <DerniersTelephone Lignes="v.Derniers" />
+                        }
+                    </section>
+                    break;
+
+                case "pas" when v.Pas is { } pas:
+                    <ChoixSecret Vue="pas" Secondes="v.Secondes ?? 0" Titre="@TitrePas(pas)"
+                                 Prevoir="a => Tel.PrevoirAsync(a.Type, a.Cible, a.Souvenir)" Retirer="Tel.RetirerAsync" Valider="Tel.ValiderAsync" />
+                    <EtatDesChoix Choix="v.Choix" />
+                    break;
+
+                case "pas":
+                    <section class="passage">
+                        <p class="consigne">Les pas en secret, @(v.Maree?.ToLowerInvariant())</p>
+                        <h1>@v.Titre</h1>
+                        <EtatDesChoix Choix="v.Choix" />
+                    </section>
+                    break;
+
+                case "fin":
+                    <section class="fin">
+                        <h1>@v.FinTitre</h1>
+                        <p class="fin-texte">@v.FinTexte</p>
+                        @if (v.VoeuxFin.Count > 0)
+                        {
+                            <h2>Les vœux secrets</h2>
+                            <ul class="voeux">
+                                @foreach (var devoile in v.VoeuxFin)
+                                {
+                                    <li class="@(devoile.Accompli ? "accompli" : "")">
+                                        <strong>@devoile.Joueur</strong>
+                                        <span>@devoile.Voeu</span>
+                                        <em>@(devoile.Accompli ? "Accompli : un autocollant d'héritage à son nom." : "Pas cette nuit.")</em>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                    break;
+
+                default:
+                    <section class="passage">
+                        <p class="consigne">@v.Maree</p>
+                        <h1>@v.Titre</h1>
+                        <DerniersTelephone Lignes="v.Derniers" />
+                    </section>
+                    break;
+            }
+        }
+    </main>
+
+    @if (Tel.Etat == EtatTelephone.Relie && Vue is { Joueur: not null } w)
+    {
+        <nav class="tel-outils" aria-label="Outils">
+            @if (w.Voeu is not null && w.VoeuLu)
+            {
+                <button class="outil @(_panneau == "voeu" ? "actif" : "")" aria-pressed="@(_panneau == "voeu")" @onclick='() => Basculer("voeu")'>
+                    <svg aria-hidden="true"><use href="#sym-cle" /></svg><span>Mon vœu</span>
+                </button>
+            }
+            @if (w.SignesPossibles || w.Secret is not null)
+            {
+                <button class="outil @(_panneau == "signes" ? "actif" : "")" aria-pressed="@(_panneau == "signes")" @onclick='() => Basculer("signes")'>
+                    <svg aria-hidden="true"><use href="#sym-ecume" /></svg><span>Signes</span>
+                </button>
+            }
+            <button class="outil @(_panneau == "regles" ? "actif" : "")" aria-pressed="@(_panneau == "regles")" @onclick='() => Basculer("regles")'>
+                <svg aria-hidden="true"><use href="#sym-note" /></svg><span>Règles</span>
+            </button>
+        </nav>
+    }
+
+    @if (Tel.Erreur is { } erreur)
+    {
+        <div class="erreur" role="alert">
+            <p>@erreur</p>
+            <button class="bouton discret petit" @onclick="Tel.FermerErreur">Compris</button>
+        </div>
+    }
+
+    @if (_panneau is not null && Vue is { } vp)
+    {
+        <div class="voile" @onclick="() => _panneau = null"></div>
+        <aside class="panneau" role="dialog" aria-modal="true" aria-labelledby="panneau-titre">
+            <header class="panneau-tete">
+                <h2 id="panneau-titre" tabindex="-1">@TitrePanneau</h2>
+                <button class="bouton discret petit" @onclick="() => _panneau = null">Fermer</button>
+            </header>
+            <div class="panneau-corps">
+                @switch (_panneau)
+                {
+                    case "voeu":
+                        <blockquote class="secret">@vp.Voeu</blockquote>
+                        <p class="aide">Accompli à la fin de la nuit, il vaut un autocollant d'héritage à votre nom.</p>
+                        break;
+
+                    case "signes" when vp.Secret is { } secret:
+                        <div class="secret-signe">
+                            <svg class="signe-grand" viewBox="0 0 300 300" aria-hidden="true"><use href="#signe-@secret.Signe.ToString().ToLowerInvariant()" /></svg>
+                            <p class="consigne">Sous l'encre : @secret.NomSigne</p>
+                            <blockquote class="secret">@secret.Texte</blockquote>
+                            <div class="choix-deux">
+                                <button class="bouton principal" @onclick="DireSecretAsync">Le dire à la table</button>
+                                <button class="bouton discret" @onclick="GarderSecretAsync">Le garder pour moi</button>
+                            </div>
+                        </div>
+                        break;
+
+                    case "signes":
+                        <p>Chaque grève fouillée donne une carte, et une lecture pour toute la table. Mouillez la carte noyée avec l'éponge ou réchauffez la carte de braise entre vos mains, puis touchez le signe apparu. Sans la boîte, touchez le signe de votre choix. Son secret de la nuit s'affiche ici, pour vous seul.</p>
+                        <p class="consigne">@(vp.Lectures switch { 0 => "Aucune carte à lire : fouillez la grève pendant le Pas.", 1 => "1 carte à lire.", var k => $"{k} cartes à lire." })</p>
+                        @if (!vp.SignesPossibles && vp.Lectures > 0)
+                        {
+                            <p class="vide">On lit les signes pendant les murmures, les pas, le dévoilement ou le glas.</p>
+                        }
+                        <div class="grille-signes">
+                            @foreach (var s in Signes.Tous)
+                            {
+                                var choisi = s;
+                                <button class="signe" disabled="@(!vp.SignesPossibles)" @onclick="() => Tel.LireSigneAsync(choisi)">
+                                    <svg viewBox="0 0 300 300" aria-hidden="true"><use href="#signe-@choisi.ToString().ToLowerInvariant()" /></svg>
+                                    <span>@Signes.Court(choisi)</span>
+                                </button>
+                            }
+                        </div>
+                        break;
+
+                    default:
+                        <ReglesContenu Detaillees="_reglesDetaillees" Changer="d => _reglesDetaillees = d" />
+                        break;
+                }
+            </div>
+        </aside>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TelephoneViewModel Tel { get; set; } = default!;
+
+    private readonly CancellationTokenSource _arret = new();
+    private string? _code;
+    private string? _nom;
+    private string? _panneau;
+    private bool _reglesDetaillees;
+    private bool _voeuVisible;
+    private bool _murmureVisible;
+    private string? _murmureAffiche;
+    private int _secondesDeConnexion;
+    private string? _signal;
+
+    private VueTelephone? Vue => Tel.Vue;
+
+    private string Niveau => (Vue?.Niveau is > 0 and var n ? Math.Max(0.07, n) : 0.16).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string EtatTexte => Tel.Etat switch
+    {
+        EtatTelephone.Relie => $"Relié à la tablette, salle {CodeSalle.Afficher(Tel.Code ?? "")}",
+        EtatTelephone.Connexion => "Connexion…",
+        EtatTelephone.Perdu => "Tablette injoignable",
+        EtatTelephone.Refuse => "Entrée refusée",
+        _ => "Téléphone d'un joueur",
+    };
+
+    private string TitrePanneau => _panneau switch
+    {
+        "voeu" => "Mon vœu secret",
+        "signes" => "Les signes sous l'encre",
+        _ => _reglesDetaillees ? "Les règles détaillées" : "Les règles en 2 minutes",
+    };
+
+    private static string TitrePas(PasVue pas) =>
+        pas.Valide ? "Vos pas sont validés" : pas.Duo ? $"{pas.NomSonneur} : vos pas en secret" : "Vos pas en secret";
+
+    protected override void OnInitialized() => _ = BattreAsync(_arret.Token);
+
+    protected override void OnParametersSet()
+    {
+        // Un nouveau murmure se cache à nouveau ; un vœu se recache quand on quitte l'écran des vœux.
+        if (Vue?.Murmure != _murmureAffiche)
+        {
+            _murmureAffiche = Vue?.Murmure;
+            _murmureVisible = false;
+        }
+        if (Vue?.Ecran != "voeu") _voeuVisible = false;
+        if (Vue?.Secret is not null) _panneau = "signes";
+        if (_panneau == "signes" && Vue is { SignesPossibles: false, Secret: null }) _panneau = null;
+        if (Tel.Etat != EtatTelephone.Connexion) _secondesDeConnexion = 0;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Le téléphone vibre quand c'est à son joueur d'agir : son vœu, son murmure, ses pas.
+        var signal = Vue is { } v ? $"{v.Ecran}|{v.Murmure is not null}|{v.Pas is { Valide: false }}|{v.VoeuLu}" : null;
+        if (signal == _signal) return;
+        var agir = Vue is { } w && (w.Murmure is not null || w.Pas is { Valide: false } || w.Ecran == "voeu" && !w.VoeuLu);
+        _signal = signal;
+        if (!firstRender && agir)
+        {
+            try { await Js.InvokeVoidAsync("kerisSalle.vibrer", 180); }
+            catch (JSException) { }
+            catch (InvalidOperationException) { }
+        }
+    }
+
+    /// <summary>Chaque seconde : le temps passé à chercher la tablette, et un nouveau bonjour toutes les trois secondes.</summary>
+    private async Task BattreAsync(CancellationToken ct)
+    {
+        using var minuterie = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await minuterie.WaitForNextTickAsync(ct))
+            {
+                if (Tel.Etat is not (EtatTelephone.Connexion or EtatTelephone.Perdu)) continue;
+                await InvokeAsync(async () =>
+                {
+                    if (Tel.Etat == EtatTelephone.Connexion) _secondesDeConnexion++;
+                    if (_secondesDeConnexion % 3 == 0) await Tel.RelancerAsync();
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private Task RejoindreAsync() => Tel.RejoindreAsync(_code);
+
+    private Task PrendreAsync(int place) => Tel.PrendrePlaceAsync(place, string.IsNullOrWhiteSpace(_nom) ? null : _nom.Trim());
+
+    private async Task VoeuLuAsync()
+    {
+        _voeuVisible = false;
+        await Tel.VoeuLuAsync();
+    }
+
+    private async Task DireSecretAsync()
+    {
+        _panneau = null;
+        await Tel.DireSecretAsync();
+    }
+
+    private async Task GarderSecretAsync()
+    {
+        _panneau = null;
+        await Tel.GarderSecretAsync();
+    }
+
+    private void Basculer(string panneau) => _panneau = _panneau == panneau ? null : panneau;
+
+    private async Task QuitterAsync()
+    {
+        _panneau = null;
+        await Tel.QuitterAsync();
+    }
+
+    public void Dispose()
+    {
+        _arret.Cancel();
+        _arret.Dispose();
+    }
+}
