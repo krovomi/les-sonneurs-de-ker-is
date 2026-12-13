@@ -1,7 +1,7 @@
 @* La fin de la nuit : la mer recule ou recouvre tout, puis les vœux secrets sont dévoilés. *@
 @inherits EcranBase
 
-<section class="fin @(Vm.Gagnee ? "gagnee" : "perdue")">
+<section class="fin @(Vm.Gagnee ? "gagnee" : "perdue")" style="--image-fin:url('@Decor.Image(Vm.Gagnee ? "clocher" : "fin")')">
     <Derniers Vm="Vm" />
     <h1>@Vm.FinTitre</h1>
     <p class="fin-texte">@Vm.FinTexte</p>

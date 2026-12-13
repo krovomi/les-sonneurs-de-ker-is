@@ -5,6 +5,8 @@
 {
     <section class="passage">
         <Derniers Vm="Vm" />
+        <div class="plaque">
+        <div class="medaillon-joueur" aria-hidden="true"><svg viewBox="0 0 300 300"><use href="#signe-cloche" /></svg><b>@sonneur.Numero</b></div>
         <p class="consigne">Les pas en secret, marée @n.Maree</p>
         <h1>Passez la tablette à @sonneur.Nom</h1>
         <p class="roles">@Vm.Roles(sonneur)</p>
@@ -13,6 +15,7 @@
             Rien ne se joue avant le dévoilement : les autres ne verront vos pas qu'à ce moment-là.
         </p>
         <button class="bouton principal grand" @onclick="Vm.PretAChoisir">Je suis prêt, retourner le sablier</button>
+        </div>
     </section>
 }
 

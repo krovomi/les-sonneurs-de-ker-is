@@ -5,6 +5,8 @@
 {
     <section class="passage">
         <Derniers Vm="Vm" />
+        <div class="plaque">
+        <div class="medaillon-joueur" aria-hidden="true"><svg viewBox="0 0 300 300"><use href="#signe-cloche" /></svg><b>@sonneur.Numero</b></div>
         <p class="consigne">Les murmures, marée @n.Maree</p>
         <h1>Passez la tablette à @sonneur.Nom</h1>
         @if (!Vm.MurmureVisible)
@@ -24,5 +26,6 @@
                 </button>
             </div>
         }
+        </div>
     </section>
 }

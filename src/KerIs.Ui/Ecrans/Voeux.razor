@@ -4,6 +4,8 @@
 @if (Vm.JoueurDuVoeu is { } joueur && Vm.Nuit is { } n)
 {
     <section class="passage">
+        <div class="plaque">
+        <div class="medaillon-joueur" aria-hidden="true"><svg viewBox="0 0 300 300"><use href="#signe-cloche" /></svg><b>@(Vm.IndexVoeu + 1)</b></div>
         <p class="consigne">Vœu secret, @(Vm.IndexVoeu + 1) sur @n.Joueurs.Count</p>
         <h1>Passez la tablette à @joueur.Nom</h1>
         @if (!Vm.VoeuVisible)
@@ -17,5 +19,6 @@
             <p class="aide">Accompli à la fin de la nuit, il vaut un autocollant d'héritage à votre nom.</p>
             <button class="bouton principal grand" @onclick="Vm.VoeuSuivant">C'est retenu, cacher</button>
         }
+        </div>
     </section>
 }

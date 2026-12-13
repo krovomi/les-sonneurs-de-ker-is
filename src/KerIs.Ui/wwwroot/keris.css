@@ -4,6 +4,9 @@
 
 @font-face { font-family: "Cormorant Unicase"; font-weight: 500; font-display: swap; src: url("fonts/cormorant-unicase-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "Cormorant Unicase"; font-weight: 700; font-display: swap; src: url("fonts/cormorant-unicase-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-display: swap; src: url("fonts/cormorant-garamond-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 700; font-display: swap; src: url("fonts/cormorant-garamond-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 500; font-style: italic; font-display: swap; src: url("fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2"); }
 @font-face { font-family: "Alegreya"; font-weight: 400; font-display: swap; src: url("fonts/alegreya-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Alegreya"; font-weight: 400; font-style: italic; font-display: swap; src: url("fonts/alegreya-latin-400-italic.woff2") format("woff2"); }
 @font-face { font-family: "Alegreya"; font-weight: 600; font-display: swap; src: url("fonts/alegreya-latin-600-normal.woff2") format("woff2"); }
@@ -24,6 +27,7 @@
   --safran-clair: #ffbf94;
   --amethyste: #9b6bd3;
   --titre: "Cormorant Unicase", "Cormorant Garamond", Georgia, serif;
+  --gravure: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --recit: "Alegreya", Georgia, "Times New Roman", serif;
   --ui: "Alegreya Sans", "Segoe UI", Roboto, system-ui, sans-serif;
   --rayon: .5rem;
@@ -422,3 +426,229 @@ svg.souffle.pris { stroke: rgba(141, 166, 160, .32); }
   .revelation li { animation: none; opacity: 1; }
   .cloche-note svg, .sablier-reste { transition: none; }
 }
+
+
+/* ============================================================ L'habillage de la tablette (13/12, 22 h 30)
+   La tablette est couchée dans l'écrin : on la regarde comme une carte marine éclairée par en dessous.
+   Titres gravés en Cormorant Garamond (l'Unicase reste aux chiffres et aux petites étiquettes),
+   cadre de laiton tout autour, plaques à coins ouvragés, carte de la baie au moment du Pas. */
+
+h1, h2, h3 { font-family: var(--gravure); font-weight: 700; letter-spacing: .005em; }
+h1 { font-size: clamp(2.2rem, 1.4rem + 2.6vw, 3.3rem); text-shadow: 0 2px 18px rgba(0, 0, 0, .55); }
+h2 { font-size: clamp(1.45rem, 1.2rem + .9vw, 1.95rem); }
+.consigne {
+  font: 700 .78rem/1.2 var(--ui); letter-spacing: .22em; text-transform: uppercase; color: var(--verre);
+  display: inline-flex; align-items: center; gap: .7rem;
+}
+.consigne::before, .consigne::after { content: ""; width: 2.2rem; height: 1px; background: linear-gradient(90deg, transparent, rgba(143, 211, 193, .7)); }
+.consigne::after { transform: scaleX(-1); }
+
+/* La carte marine en fond : lignes de rhumb, grain, halo de l'écran, et le cadre de laiton de l'écrin. */
+.table {
+  background:
+    radial-gradient(70% 55% at 50% 42%, rgba(30, 92, 86, .38) 0%, rgba(7, 26, 27, 0) 70%),
+    radial-gradient(130% 90% at 50% 50%, rgba(7, 26, 27, 0) 55%, rgba(2, 9, 9, .85) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cg fill='none' stroke='%238fd3c1' stroke-opacity='.07' stroke-width='.8'%3E%3Cpath d='M320 320L0 0M320 320L640 0M320 320L0 640M320 320L640 640M320 320H0M320 320H640M320 320V0M320 320V640M320 320L0 180M320 320L640 460M320 320L180 0M320 320L460 640M320 320L0 460M320 320L640 180M320 320L460 0M320 320L180 640'/%3E%3Ccircle cx='320' cy='320' r='120'/%3E%3Ccircle cx='320' cy='320' r='122' stroke-dasharray='2 6'/%3E%3C/g%3E%3Cg fill='%23d4a94f' fill-opacity='.08'%3E%3Ccircle cx='96' cy='470' r='1.4'/%3E%3Ccircle cx='530' cy='120' r='1.2'/%3E%3Ccircle cx='210' cy='90' r='1'/%3E%3Ccircle cx='470' cy='560' r='1.3'/%3E%3C/g%3E%3C/svg%3E") center / 640px 640px,
+    var(--nuit);
+}
+.table::before {
+  content: ""; position: fixed; inset: 8px; z-index: 40; pointer-events: none; border-radius: 14px;
+  border: 2px solid rgba(212, 169, 79, .55);
+  box-shadow: inset 0 0 0 4px rgba(7, 26, 27, .9), inset 0 0 0 5px rgba(212, 169, 79, .22), 0 0 0 8px #040f10;
+}
+.mer { box-shadow: 0 -24px 60px rgba(143, 211, 193, .06); }
+
+/* Le bandeau : une règle de marée en laiton, cases qui se remplissent d'eau. */
+.jauge { margin: 8px 8px 0; border-radius: 12px 12px 0 0; background: linear-gradient(180deg, rgba(10, 34, 35, .94), rgba(7, 26, 27, .9)); border-bottom: 1px solid rgba(212, 169, 79, .4); }
+.jauge-nuit { font-family: var(--gravure); font-size: 1.35rem; }
+.marees { gap: 3px; padding: 3px; border-radius: 10px; background: rgba(2, 10, 10, .55); box-shadow: inset 0 0 0 1px rgba(212, 169, 79, .3); }
+.marees li {
+  width: 2.5rem; height: 2.3rem; border-radius: 7px; overflow: hidden; z-index: 0;
+  font: 700 1.15rem var(--gravure); color: rgba(239, 230, 211, .55); border: 1px solid rgba(212, 169, 79, .18); background: rgba(7, 26, 27, .7);
+}
+.marees li::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--m, 1) * 11%); background: linear-gradient(180deg, rgba(143, 211, 193, .38), rgba(143, 211, 193, .1)); z-index: -1; }
+.marees li:nth-child(1) { --m: 1 } .marees li:nth-child(2) { --m: 2 } .marees li:nth-child(3) { --m: 3 } .marees li:nth-child(4) { --m: 4 }
+.marees li:nth-child(5) { --m: 5 } .marees li:nth-child(6) { --m: 6 } .marees li:nth-child(7) { --m: 7 } .marees li:nth-child(8) { --m: 8 }
+.marees li.avenir::before { opacity: .25; }
+.marees li.passee { color: var(--verre); background: rgba(7, 26, 27, .7); }
+.marees li.actuelle { color: #241706; box-shadow: 0 0 0 2px var(--laiton-clair), 0 0 18px rgba(212, 169, 79, .45); }
+.marees li.actuelle::before { opacity: .35; }
+.marees li.repere-fatale { background: rgba(70, 22, 6, .6); }
+.marees li.repere-bascule::after, .marees li.repere-glas::after { bottom: 3px; width: 6px; height: 6px; margin-left: -3px; box-shadow: 0 0 6px var(--laiton); }
+.jauge-etat { font-size: .84rem; letter-spacing: .02em; }
+.jauge-etat span + span::before { content: "◆"; margin-right: 1.4rem; margin-left: -.7rem; font-size: .55rem; vertical-align: .15em; color: rgba(212, 169, 79, .6); }
+
+/* La plaque : le panneau gravé des écrans où l'on se passe la tablette. */
+.passage, .devoilement { min-height: calc(100dvh - 12rem); display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.plaque {
+  --coin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46' viewBox='0 0 46 46'%3E%3Cg fill='none' stroke='%23d4a94f' stroke-width='1.6'%3E%3Cpath d='M2 30V2h28'/%3E%3Cpath d='M8 22V8h14' stroke-opacity='.6'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23d4a94f'/%3E%3Cpath d='M30 2c4 0 6 3 6 6M2 30c0 4 3 6 6 6' stroke-opacity='.7'/%3E%3C/g%3E%3C/svg%3E");
+  position: relative; width: min(100%, 44rem); margin: 0 auto; padding: 3.2rem 3rem 2.6rem; text-align: center;
+  background:
+    var(--coin) left 10px top 10px / 46px no-repeat,
+    radial-gradient(120% 80% at 50% 0%, rgba(212, 169, 79, .1), rgba(212, 169, 79, 0) 60%),
+    linear-gradient(180deg, rgba(14, 47, 46, .96), rgba(7, 26, 27, .97));
+  border: 1px solid rgba(212, 169, 79, .5); border-radius: 18px;
+  box-shadow: inset 0 0 0 6px rgba(7, 26, 27, .85), inset 0 0 0 7px rgba(212, 169, 79, .25), 0 30px 80px rgba(0, 0, 0, .6), 0 0 120px rgba(143, 211, 193, .07);
+}
+.plaque::before, .plaque::after { content: ""; position: absolute; width: 46px; height: 46px; background: var(--coin) center / 46px no-repeat; pointer-events: none; }
+.plaque::before { right: 10px; top: 10px; transform: scaleX(-1); }
+.plaque::after { right: 10px; bottom: 10px; transform: scale(-1, -1); box-shadow: none; }
+.plaque > .consigne { justify-content: center; }
+.plaque h1 { margin: .35rem 0 1rem; }
+.plaque .secret { text-align: left; }
+.plaque .choix-deux .bouton { min-height: 76px; }
+.medaillon-joueur {
+  position: relative; width: 88px; height: 88px; margin: -5.4rem auto 1rem; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #1c5552, #071a1b 70%); border: 2px solid var(--laiton);
+  box-shadow: 0 0 0 5px rgba(7, 26, 27, .95), 0 0 0 6px rgba(212, 169, 79, .45), 0 10px 30px rgba(0, 0, 0, .6);
+  color: var(--laiton);
+}
+.medaillon-joueur svg { position: absolute; width: 64%; height: 64%; opacity: .9; }
+.medaillon-joueur b { position: relative; margin-top: .4rem; font: 700 1.5rem var(--gravure); color: var(--nuit); }
+.passage > .derniers, .devoilement > .derniers { width: min(100%, 44rem); margin-bottom: 4rem; }
+
+/* Le récit du conteur : une bande de parchemin sombre, sans liseré de formulaire. */
+.derniers {
+  border: none; border-radius: 12px; padding: 1rem 1.4rem 1rem 3.2rem; position: relative;
+  background: linear-gradient(90deg, rgba(212, 169, 79, .1), rgba(7, 26, 27, .55) 40%), rgba(7, 26, 27, .55);
+  box-shadow: inset 0 0 0 1px rgba(212, 169, 79, .22);
+}
+.derniers::before { content: "❝"; position: absolute; left: 1rem; top: .45rem; font: 700 2.2rem var(--gravure); color: var(--laiton); opacity: .8; }
+.derniers p { font-size: 1.14rem; font-style: italic; }
+
+/* Le prologue : le tableau à gauche, la légende à droite. */
+.prologue { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 2.4rem; align-items: center; min-height: calc(100dvh - 12rem); }
+.scene:has(.prologue) { max-width: 74rem; }
+.tableau { margin: 0; position: relative; border-radius: 200px 200px 14px 14px; overflow: hidden; aspect-ratio: 3 / 4; max-height: 72dvh;
+  border: 2px solid var(--laiton); box-shadow: 0 0 0 6px rgba(7, 26, 27, .95), 0 0 0 7px rgba(212, 169, 79, .4), 0 30px 70px rgba(0, 0, 0, .65); }
+.tableau img { width: 100%; height: 100%; object-fit: cover; display: block; animation: respire 22s ease-in-out infinite alternate; }
+.tableau::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 26, 27, 0) 55%, rgba(7, 26, 27, .75)); }
+@keyframes respire { from { transform: scale(1.02); } to { transform: scale(1.1) translateY(-2%); } }
+.prologue-texte { max-height: 74dvh; overflow-y: auto; padding-right: .6rem; scrollbar-width: thin; scrollbar-color: rgba(212, 169, 79, .5) transparent; }
+.prologue .legende p { font-size: clamp(1.08rem, .98rem + .35vw, 1.24rem); }
+.prologue .ligne-boutons { position: sticky; bottom: 0; padding: 1rem 0 .4rem; background: linear-gradient(180deg, rgba(7, 26, 27, 0), var(--nuit) 40%); }
+
+/* Le Pas : la carte de la baie, la fiche du lieu, le plan. */
+.scene.large { max-width: none; padding: 1.1rem 1.6rem calc(1.4rem + env(safe-area-inset-bottom)); }
+.choix-tete { margin-bottom: .9rem; }
+.choix-titre h1 { font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.4rem); margin-bottom: .2rem; }
+.sablier { width: 84px; height: 84px; filter: drop-shadow(0 0 14px rgba(212, 169, 79, .25)); }
+.choix-grille { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(17rem, .78fr); gap: 1.1rem; align-items: stretch; }
+.baie {
+  position: relative; min-height: min(36rem, calc(100dvh - 15rem)); border-radius: 18px; overflow: hidden;
+  background:
+    radial-gradient(60% 50% at 50% 30%, rgba(44, 110, 102, .35), rgba(7, 26, 27, 0) 70%),
+    repeating-radial-gradient(circle at 50% 8%, rgba(143, 211, 193, .07) 0 1px, transparent 1px 34px),
+    linear-gradient(180deg, #10322f, #0a2223);
+  border: 1px solid rgba(212, 169, 79, .5);
+  box-shadow: inset 0 0 0 5px rgba(7, 26, 27, .8), inset 0 0 0 6px rgba(212, 169, 79, .2), inset 0 0 80px rgba(0, 0, 0, .55), 0 24px 60px rgba(0, 0, 0, .5);
+}
+.baie-fond { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rue { fill: none; stroke: rgba(212, 169, 79, .55); stroke-width: .5; stroke-dasharray: 1.4 1.4; vector-effect: non-scaling-stroke; stroke-width: 2; }
+.baie-mer {
+  position: absolute; left: 0; right: 0; bottom: 0; transition: height 2.4s cubic-bezier(.3, .08, .2, 1);
+  background: linear-gradient(180deg, rgba(143, 211, 193, .28), rgba(14, 60, 58, .7) 30%, rgba(5, 25, 26, .9));
+  border-top: 2px solid rgba(143, 211, 193, .8); box-shadow: 0 -10px 30px rgba(143, 211, 193, .15);
+}
+.baie-mer::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 22px; opacity: .8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='22' viewBox='0 0 80 22'%3E%3Cpath d='M0 14Q10 6 20 14T40 14T60 14T80 14' fill='none' stroke='%238fd3c1' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x; background-size: 80px 22px; animation: houle 9s linear infinite; }
+.rose { position: absolute; right: 14px; top: 12px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+  font: 700 .95rem var(--gravure); color: var(--laiton); border: 1px solid rgba(212, 169, 79, .5); background: radial-gradient(circle, rgba(212, 169, 79, .15), transparent 70%); }
+.noeud {
+  position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: .25rem;
+  padding: 0; border: none; background: none; color: var(--nacre); z-index: 1;
+}
+.noeud-medaillon {
+  position: relative; width: 66px; height: 66px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 30%, #1d5a56, #082122); border: 2px solid rgba(212, 169, 79, .75);
+  box-shadow: 0 0 0 4px rgba(7, 26, 27, .85), 0 8px 20px rgba(0, 0, 0, .55); transition: transform .2s ease, box-shadow .2s ease;
+}
+.noeud-medaillon img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+.noeud-medaillon svg { width: 30px; height: 30px; fill: none; stroke: var(--laiton); stroke-width: 1.5; }
+.noeud-eau { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, rgba(143, 211, 193, .55), rgba(14, 60, 58, .75)); border-top: 1.5px solid var(--verre); }
+.noeud-nom { padding: .1rem .55rem; border-radius: 999px; background: rgba(4, 16, 17, .82); font: 600 .9rem var(--gravure); white-space: nowrap; box-shadow: 0 0 0 1px rgba(212, 169, 79, .25); }
+.noeud-sonneurs { position: absolute; top: -6px; right: -12px; display: flex; gap: 2px; }
+.noeud-sonneurs i { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font: 700 .78rem var(--ui); font-style: normal;
+  color: var(--nuit); background: var(--plaque); box-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+.noeud-sonneurs i.moi { outline: 2px solid var(--nacre); }
+.noeud:hover .noeud-medaillon { transform: scale(1.06); }
+.noeud.vu .noeud-medaillon { transform: scale(1.14); border-color: var(--laiton-clair); box-shadow: 0 0 0 4px rgba(7, 26, 27, .85), 0 0 0 6px rgba(243, 217, 140, .55), 0 0 34px rgba(212, 169, 79, .55); }
+.noeud.vu .noeud-nom { color: var(--laiton-clair); }
+.noeud.ici .noeud-medaillon::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--laiton-clair); animation: pouls 2.4s ease-in-out infinite; }
+@keyframes pouls { 50% { box-shadow: inset 0 0 0 3px rgba(243, 217, 140, .25); } }
+.noeud.englouti .noeud-medaillon { filter: saturate(.3) brightness(.7); border-color: var(--verre); }
+.noeud.englouti .noeud-nom { color: var(--verre); }
+
+.fiche {
+  display: flex; flex-direction: column; gap: .9rem; padding: 1.3rem 1.35rem; border-radius: 18px; min-width: 0;
+  background: radial-gradient(120% 60% at 50% 0%, rgba(212, 169, 79, .08), transparent 60%), linear-gradient(180deg, rgba(14, 47, 46, .95), rgba(7, 26, 27, .95));
+  border: 1px solid rgba(212, 169, 79, .4); box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+.fiche-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding-bottom: .7rem; border-bottom: 1px solid rgba(212, 169, 79, .25); }
+.fiche-tete h2 { margin: .25rem 0 0; color: var(--nacre); font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem); }
+.fiche .consigne { margin: 0; }
+.eau.grande i { width: 14px; height: 19px; }
+.marcher { align-self: flex-start; }
+.habitant { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: .4rem 1.1rem; margin: 0; padding: 0; border: none; }
+.portrait { grid-row: span 2; margin: 0; aspect-ratio: 3 / 4; border-radius: 80px 80px 10px 10px; overflow: hidden; display: grid; place-items: center;
+  border: 2px solid var(--laiton); box-shadow: 0 0 0 4px rgba(7, 26, 27, .9), 0 0 0 5px rgba(212, 169, 79, .35), 0 12px 26px rgba(0, 0, 0, .55);
+  background: radial-gradient(circle at 50% 35%, #1d5a56, #071a1b); }
+.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.portrait-initiale { font: 700 3.4rem var(--gravure); color: var(--laiton); }
+.habitant-texte h3 { font-size: 1.55rem; color: var(--nacre); margin: 0; }
+.habitant-texte .metier { margin: 0 0 .5rem; font-size: 1.08rem; }
+.habitant-etat { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; margin: 0; color: var(--brume); font-size: .9rem; }
+.mefiance { align-items: center; gap: 4px; }
+.mefiance i { width: 11px; height: 11px; }
+.habitant-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .45rem; margin-top: .6rem; }
+.habitant-loin { grid-column: 2; margin: 0; }
+.action { justify-content: flex-start; min-height: 46px; border-radius: 10px; background: linear-gradient(180deg, rgba(212, 169, 79, .1), rgba(7, 26, 27, .6)); font-weight: 500; }
+.action:hover:not(:disabled) { background: rgba(212, 169, 79, .2); box-shadow: 0 0 18px rgba(212, 169, 79, .18); }
+.plan { position: static; border-radius: 18px; align-content: start; background: linear-gradient(180deg, rgba(14, 47, 46, .95), rgba(7, 26, 27, .95)); }
+.plan h2 { font-size: 1.6rem; }
+.pas-prevus li { border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(212, 169, 79, .18); }
+
+/* Dévoilement et glas */
+.revelation li { border: none; border-radius: 10px; box-shadow: inset 3px 0 0 var(--laiton), inset 0 0 0 1px rgba(212, 169, 79, .15); }
+.glas { text-align: center; }
+.glas > .consigne { justify-content: center; }
+.carillon { position: relative; padding-top: 2.2rem; gap: .7rem; }
+.carillon::before { content: ""; position: absolute; left: -1%; right: -1%; top: .6rem; height: 12px; border-radius: 6px;
+  background: var(--plaque); box-shadow: 0 6px 14px rgba(0, 0, 0, .55), inset 0 -2px 0 rgba(84, 55, 12, .5); }
+.cloche-note { position: relative; border: none; background: none; min-height: 150px; padding-top: 1rem; }
+.cloche-note::before { content: ""; position: absolute; top: -1.6rem; left: 50%; width: 2px; height: 2rem; background: rgba(212, 169, 79, .7); }
+.cloche-note svg { width: 74px; height: 74px; color: var(--laiton); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .6)); }
+.cloche-note.offerte svg { color: var(--laiton-clair); filter: drop-shadow(0 0 16px rgba(143, 211, 193, .55)); }
+.cloche-note:hover:not(:disabled) svg { transform: rotate(-8deg); }
+.chant { border-radius: 14px; background: linear-gradient(180deg, rgba(14, 47, 46, .95), rgba(7, 26, 27, .95)); }
+
+/* Fin : le tableau en fond, la mer qui recule ou recouvre. */
+.fin { position: relative; padding-top: 2rem; }
+.fin::before { content: ""; position: absolute; inset: -2rem -40vw auto; height: 26rem; z-index: -1; opacity: .35;
+  background: var(--image-fin) center 30% / cover no-repeat; -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent); }
+
+@media (max-width: 1100px) {
+  .choix-grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .plan { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .choix-grille, .prologue { grid-template-columns: 1fr; }
+  .baie { min-height: 30rem; }
+  .tableau { max-height: 40dvh; aspect-ratio: 4 / 3; border-radius: 120px 120px 12px 12px; }
+  .prologue-texte { max-height: none; }
+  .plaque { padding: 3rem 1.3rem 2rem; }
+  .table::before { inset: 4px; }
+  .jauge { margin: 4px 4px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .tableau img, .baie-mer::before, .noeud.ici .noeud-medaillon::after { animation: none; } }
+
+/* Retouches après les premières captures */
+.marees { justify-self: center; }
+.plaque h1 { font-size: clamp(2rem, 1.3rem + 2vw, 2.9rem); text-wrap: balance; }
+h1, h2 { text-wrap: balance; }
+.passage, .devoilement { min-height: calc(100dvh - 14rem); }
+.prologue-texte { display: flex; flex-direction: column; max-height: 74dvh; overflow: visible; padding-right: 0; }
+.prologue .legende { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: .8rem; scrollbar-width: thin; scrollbar-color: rgba(212, 169, 79, .5) transparent;
+  -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent); mask-image: linear-gradient(180deg, #000 88%, transparent); }
+.prologue .ligne-boutons { position: static; background: none; padding: .9rem 0 0; margin-top: 0; }
+@media (max-width: 760px) { .jauge-etat span + span::before { content: none; } }

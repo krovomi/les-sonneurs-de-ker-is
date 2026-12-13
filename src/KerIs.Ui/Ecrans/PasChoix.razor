@@ -29,79 +29,116 @@
         </header>
 
         <div class="choix-grille">
-            <div class="ville" role="list" aria-label="La ville, du plus haut au plus bas">
-                @foreach (var lieu in n.Lieux.OrderByDescending(l => l.Altitude))
+            @{
+                var vu = n.Lieux.FirstOrDefault(l => l.Id == _lieuVu) ?? n.LieuDe(prevu);
+                var niveauMer = Math.Clamp(n.Maree / (double)Nuit.MareeFatale, 0, 1);
+            }
+            <div class="baie" role="group" aria-label="La carte de Kêr-Is : touchez un lieu pour le voir">
+                <svg class="baie-fond" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <polyline class="rue" points="@Chemin(n)" />
+                </svg>
+                <div class="baie-mer" style="height:@Decor.Pct(8 + niveauMer * 34)" aria-hidden="true"></div>
+                <span class="rose" aria-hidden="true">N</span>
+                @foreach (var lieu in n.Lieux)
                 {
-                    var ici = lieu.Id == prevu;
-                    var depart = lieu.Id == sonneur.LieuId;
-                    <article role="listitem" class="lieu @(lieu.Englouti ? "englouti" : "") @(ici ? "ici" : "")">
-                        <header class="lieu-tete">
-                            <h2>@lieu.Nom</h2>
-                            <span class="eau" aria-label="@($"Eau : {lieu.Eau} sur {Lieu.EauMax}")">
-                                @for (var g = 1; g <= Lieu.EauMax; g++)
-                                {
-                                    <i class="@(g <= lieu.Eau ? "pleine" : "")"></i>
-                                }
-                            </span>
-                            @if (lieu.Englouti)
+                    var (x, y) = Decor.Place(lieu.Id, lieu.Altitude);
+                    var h = n.Habitants.FirstOrDefault(hb => hb.LieuId == lieu.Id);
+                    var presents = n.Sonneurs.Where(s => s.LieuId == lieu.Id).ToList();
+                    var id = lieu.Id;
+                    <button class="noeud @(lieu.Englouti ? "englouti" : "") @(lieu.Id == prevu ? "ici" : "") @(lieu.Id == vu.Id ? "vu" : "")"
+                            style="left:@Decor.Pct(x);top:@Decor.Pct(y)" aria-pressed="@(lieu.Id == vu.Id ? "true" : "false")"
+                            aria-label="@($"{lieu.Nom}, eau {lieu.Eau} sur {Lieu.EauMax}{(lieu.Id == prevu ? ", vous y serez" : "")}")"
+                            @onclick="() => _lieuVu = id">
+                        <span class="noeud-medaillon">
+                            @if (h is not null && Decor.Portrait(h.Id) is { } img)
                             {
-                                <span class="marque englouti">Englouti</span>
+                                <img src="@img" alt="" loading="lazy" />
                             }
-                            else if (ici)
+                            else
                             {
-                                <span class="marque ici">@(depart ? "Vous êtes ici" : "Vous serez ici")</span>
+                                <svg viewBox="0 0 24 24"><use href="#sym-tour" /></svg>
                             }
-                            else if (Vm.PeutMarcherVers(lieu))
-                            {
-                                var vers = lieu.Id;
-                                <button class="bouton petit discret" @onclick="() => Vm.Prevoir(TypeAction.Marcher, vers)">
-                                    <svg aria-hidden="true"><use href="#sym-pas" /></svg>Marcher ici
-                                </button>
-                            }
-                        </header>
-
-                        @{
-                            var presents = n.Sonneurs.Where(s => s.LieuId == lieu.Id).ToList();
-                        }
+                            <span class="noeud-eau" style="height:@Decor.Pct(lieu.Eau * 100.0 / Lieu.EauMax)"></span>
+                        </span>
+                        <span class="noeud-nom">@lieu.Nom</span>
                         @if (presents.Count > 0)
                         {
-                            <p class="sonneurs-presents">
+                            <span class="noeud-sonneurs">
                                 @foreach (var s in presents)
                                 {
-                                    <span class="jeton-sonneur @(s.Numero == sonneur.Numero ? "moi" : "")">@s.Nom</span>
+                                    <i class="@(s.Numero == sonneur.Numero ? "moi" : "")" title="@s.Nom">@s.Numero</i>
                                 }
-                            </p>
+                            </span>
                         }
+                    </button>
+                }
+            </div>
 
-                        @foreach (var h in n.Habitants.Where(h => h.LieuId == lieu.Id))
+            <div class="fiche" aria-live="polite">
+                <header class="fiche-tete">
+                    <div>
+                        <p class="consigne">@(vu.Englouti ? "Englouti" : vu.Id == prevu ? (vu.Id == sonneur.LieuId ? "Vous êtes ici" : "Vous serez ici") : $"Altitude {vu.Altitude}")</p>
+                        <h2>@vu.Nom</h2>
+                    </div>
+                    <span class="eau grande" aria-label="@($"Eau : {vu.Eau} sur {Lieu.EauMax}")">
+                        @for (var g = 1; g <= Lieu.EauMax; g++)
                         {
-                            var options = Vm.OptionsPour(h);
-                            <div class="habitant">
-                                <div class="habitant-qui">
-                                    <strong>@h.Nom</strong>
-                                    <span class="metier">@h.Metier</span>
-                                    <span class="mefiance" aria-label="@($"Méfiance {h.Mefiance} sur {Habitant.MefianceMax}")">
-                                        @for (var m = 1; m <= Habitant.MefianceMax; m++)
-                                        {
-                                            <i class="@(m <= h.Mefiance ? "pleine" : "")"></i>
-                                        }
-                                    </span>
-                                    <span class="restants">@Compte(h.Restants, "souvenir")</span>
-                                </div>
-                                @if (options.Count > 0)
+                            <i class="@(g <= vu.Eau ? "pleine" : "")"></i>
+                        }
+                    </span>
+                </header>
+                @if (Vm.PeutMarcherVers(vu))
+                {
+                    var vers = vu.Id;
+                    <button class="bouton discret marcher" @onclick="() => Vm.Prevoir(TypeAction.Marcher, vers)">
+                        <svg aria-hidden="true"><use href="#sym-pas" /></svg>Marcher jusqu'ici, 1 souffle
+                    </button>
+                }
+
+                @foreach (var h in n.Habitants.Where(h => h.LieuId == vu.Id))
+                {
+                    var options = Vm.OptionsPour(h);
+                    <article class="habitant">
+                        <figure class="portrait">
+                            @if (Decor.Portrait(h.Id) is { } img)
+                            {
+                                <img src="@img" alt="@($"Portrait de {h.Nom}")" />
+                            }
+                            else
+                            {
+                                <span class="portrait-initiale" aria-hidden="true">@Decor.Initiale(h.Nom)</span>
+                            }
+                        </figure>
+                        <div class="habitant-texte">
+                            <h3>@h.Nom</h3>
+                            <p class="metier">@h.Metier</p>
+                            <p class="habitant-etat">
+                                <span class="mefiance" aria-label="@($"Méfiance {h.Mefiance} sur {Habitant.MefianceMax}")">
+                                    Méfiance
+                                    @for (var m = 1; m <= Habitant.MefianceMax; m++)
+                                    {
+                                        <i class="@(m <= h.Mefiance ? "pleine" : "")"></i>
+                                    }
+                                </span>
+                                <span class="restants">@Compte(h.Restants, "souvenir")</span>
+                            </p>
+                        </div>
+                        @if (options.Count > 0)
+                        {
+                            <div class="habitant-actions">
+                                @foreach (var o in options)
                                 {
-                                    <div class="habitant-actions">
-                                        @foreach (var o in options)
-                                        {
-                                            var option = o;
-                                            <button class="action @Classe(option.Type)" disabled="@(!option.Possible)"
-                                                    @onclick="() => Vm.Prevoir(option.Type, option.Cible, option.Souvenir)">
-                                                <svg aria-hidden="true"><use href="#@Symbole(option.Type)" /></svg>@option.Libelle
-                                            </button>
-                                        }
-                                    </div>
+                                    var option = o;
+                                    <button class="action @Classe(option.Type)" disabled="@(!option.Possible)"
+                                            @onclick="() => Vm.Prevoir(option.Type, option.Cible, option.Souvenir)">
+                                        <svg aria-hidden="true"><use href="#@Symbole(option.Type)" /></svg>@option.Libelle
+                                    </button>
                                 }
                             </div>
+                        }
+                        else
+                        {
+                            <p class="aide habitant-loin">Marchez jusqu'ici pour lui parler.</p>
                         }
                     </article>
                 }
@@ -115,7 +152,7 @@
                 }
                 @if (plan.Count == 0)
                 {
-                    <p class="vide">Aucun pas pour l'instant. Touchez un lieu pour y marcher, ou une action sous un habitant.</p>
+                    <p class="vide">Aucun pas pour l'instant. Touchez un lieu sur la carte, puis une action.</p>
                 }
                 else
                 {
@@ -146,6 +183,14 @@
 
 @code {
     private const double Tour = 2 * Math.PI * 44;
+    private string? _lieuVu;
+
+    /// <summary>La rue qui monte du Port au Palais, d'un lieu à l'autre.</summary>
+    private static string Chemin(Nuit n) => string.Join(" ", n.Lieux.OrderBy(l => l.Altitude).Select(l =>
+    {
+        var (x, y) = Decor.Place(l.Id, l.Altitude);
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{x},{y}");
+    }));
     private readonly CancellationTokenSource _arret = new();
 
     private string Decalage =>

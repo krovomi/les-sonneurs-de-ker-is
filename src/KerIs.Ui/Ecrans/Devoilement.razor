@@ -4,6 +4,7 @@
 @if (Vm.Nuit is { } n)
 {
     <section class="devoilement">
+        <div class="plaque">
         @if (!Vm.Devoile)
         {
             <p class="consigne">Les pas en secret, marée @n.Maree</p>
@@ -27,5 +28,6 @@
             </ol>
             <button class="bouton principal grand" @onclick="Vm.MonterAuClocher">Monter au clocher</button>
         }
+        </div>
     </section>
 }
