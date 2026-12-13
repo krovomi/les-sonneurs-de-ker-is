@@ -10,15 +10,21 @@ Le même jeu tourne sur trois supports, avec les mêmes écrans :
 
 ## Installer
 
-| Appareil | Ce qu'il faut | Comment |
-|---|---|---|
-| Android, téléphone ou tablette | Android 7.0 ou plus récent, WebView à jour | Ouvrir [KerIs.apk](https://github.com/krovomi/les-sonneurs-de-ker-is/releases/latest/download/KerIs.apk) sur l'appareil, puis Installer. La première fois, Android demande d'autoriser l'installation depuis le navigateur : c'est normal pour une appli qui ne vient pas du Play Store. |
-| iPhone et iPad | iOS ou iPadOS 16.4 ou plus récent (installable dès iOS 15, sans garantie) | Télécharger [KerIs.ipa](https://github.com/krovomi/les-sonneurs-de-ker-is/releases/latest/download/KerIs.ipa) sur un ordinateur, puis l'installer avec [Sideloadly](https://sideloadly.io/) (gratuit, Windows ou Mac) ou AltStore et son identifiant Apple. Avec un identifiant Apple gratuit, l'appli doit être réinstallée tous les 7 jours. |
-| Navigateur, sur tout appareil | Chrome, Edge, Firefox ou Safari à jour | Ouvrir [krovomi.github.io/les-sonneurs-de-ker-is](https://krovomi.github.io/les-sonneurs-de-ker-is/). « Ajouter à l'écran d'accueil » (ou « Installer l'application ») la garde comme une appli ; après une première ouverture, elle se joue sans réseau. |
+Le plus simple, sur tout appareil : ouvrez **[krovomi.github.io/les-sonneurs-de-ker-is](https://krovomi.github.io/les-sonneurs-de-ker-is/)**, ou scannez ce code avec l'appareil photo du téléphone. La page reconnaît l'appareil et propose l'installation en un geste ; le jeu se joue ensuite sans réseau.
 
-Toutes les versions publiées sont dans [Releases](https://github.com/krovomi/les-sonneurs-de-ker-is/releases).
+<img src="docs/qr-installer.svg" alt="Code QR vers la page d'installation" width="180">
 
-Aucun compte payant n'est nécessaire, ni chez Apple, ni chez Google, ni pour l'IA.
+| Appareil | Ce qu'il faut | En un geste (conseillé) | Autre façon |
+|---|---|---|---|
+| Android, téléphone ou tablette | Android 7.0 ou plus récent, Chrome, Edge ou Samsung Internet | « Ouvrir le jeu », puis « Installer » dans le bandeau | [KerIs.apk](https://github.com/krovomi/les-sonneurs-de-ker-is/releases/latest/download/KerIs.apk) : l'ouvrir sur l'appareil, puis Installer. La première fois, Android demande d'autoriser l'installation depuis le navigateur. |
+| iPhone et iPad | iOS ou iPadOS 16.4 ou plus récent | Dans Safari, « Ouvrir le jeu », puis ⋯, Partager, « Sur l'écran d'accueil », Ajouter | [KerIs.ipa](https://github.com/krovomi/les-sonneurs-de-ker-is/releases/latest/download/KerIs.ipa) avec [Sideloadly](https://sideloadly.io/) ou AltStore depuis un ordinateur ; avec un identifiant Apple gratuit, à réinstaller tous les 7 jours. |
+| Ordinateur (Windows, Mac, Linux, Chromebook) | Chrome, Edge, Firefox ou Safari à jour | « Jouer dans ce navigateur », puis l'icône d'installation de la barre d'adresse (Safari : Fichier, Ajouter au Dock) | |
+
+Une carte « Installer la table de jeu » au format des cartes du jeu (63 × 88 mm) se fabrique avec le même code QR.
+
+Toutes les versions publiées sont dans [Releases](https://github.com/krovomi/les-sonneurs-de-ker-is/releases). Aucun compte payant n'est nécessaire, ni chez Apple, ni chez Google, ni pour l'IA.
+
+Le site se compose de la page d'installation (dossier `site/`, assemblée par `outils/preparer-accueil.py`) et du jeu, servi dans `jouer/`.
 
 ## Le conteur
 

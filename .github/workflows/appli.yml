@@ -49,11 +49,22 @@ jobs:
           dotnet-version: 10.0.x
       - name: Publier la table de jeu
         run: dotnet publish src/KerIs.Web/KerIs.Web.csproj -c Release -o sortie/web
-      - name: Préparer GitHub Pages
-        run: python3 outils/preparer-pages.py sortie/web/wwwroot "/${{ github.event.repository.name }}/"
+      - name: Préparer le site (page d'installation à la racine, jeu dans jouer/)
+        env:
+          DEPOT: ${{ github.repository }}
+          NOM: ${{ github.event.repository.name }}
+          COMPTE: ${{ github.repository_owner }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install --quiet segno==1.6.6
+          mkdir -p sortie/pages
+          cp -r sortie/web/wwwroot sortie/pages/jouer
+          python3 outils/preparer-pages.py sortie/pages/jouer "/$NOM/jouer/"
+          "$RUNNER_TEMP/py/bin/python" outils/preparer-accueil.py site sortie/pages \
+            --site "https://${COMPTE,,}.github.io/$NOM/" --depot "https://github.com/$DEPOT" --version "$VERSION_AFFICHEE"
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: sortie/web/wwwroot
+          path: sortie/pages
 
   deploy-web:
     name: Mise en ligne du site
@@ -174,11 +185,17 @@ jobs:
       - name: Publier la version
         env:
           GH_TOKEN: ${{ github.token }}
-          SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          COMPTE: ${{ github.repository_owner }}
+          NOM: ${{ github.event.repository.name }}
         run: |
           NOTES="$RUNNER_TEMP/notes.md"
+          SITE="https://${COMPTE,,}.github.io/$NOM/"
           {
             echo "## Installer Les Sonneurs de Kêr-Is"
+            echo
+            echo "**Le plus simple, sur tout appareil** : ouvrez $SITE, ou scannez le code QR de la boîte. La page reconnaît votre appareil (Android, iPhone, iPad, ordinateur) et installe le jeu en un geste ; il se joue ensuite sans réseau."
+            echo
+            echo "Les fichiers ci-dessous sont l'autre façon de faire :"
             echo
             if [ -f livraison/KerIs.apk ]; then
               echo "**Android, téléphone ou tablette (Android 7 ou plus récent)** : touchez **KerIs.apk** ci-dessous, puis Installer. La première fois, Android demande d'autoriser l'installation depuis le navigateur : c'est normal pour une appli qui ne vient pas du Play Store."
@@ -188,7 +205,7 @@ jobs:
               echo "**iPhone et iPad (iOS 16.4 ou plus récent)** : téléchargez **KerIs.ipa** sur un ordinateur, puis installez-la avec Sideloadly (gratuit, Windows ou Mac) et votre identifiant Apple. Avec un identifiant gratuit, Apple demande de réinstaller l'appli tous les 7 jours."
               echo
             fi
-            echo "**Dans un navigateur, sur tout appareil** : $SITE. « Ajouter à l'écran d'accueil » l'installe comme une appli, et elle se joue ensuite sans réseau."
+            echo "**Jouer tout de suite dans un navigateur** : ${SITE}jouer/"
           } > "$NOTES"
           DEPOT="${{ github.repository }}"
           # Les liens « latest » ne doivent jamais perdre un fichier : une version incomplète n'est pas marquée la plus récente.

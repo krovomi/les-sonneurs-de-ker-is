@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Installer Les Sonneurs de Kêr-Is</title>
+<meta name="description" content="Installez gratuitement la table de jeu des Sonneurs de Kêr-Is sur une tablette, un téléphone ou un ordinateur, en un geste.">
+<meta name="theme-color" content="#071a1b">
+<base href="{{BASE}}">
+<link rel="icon" type="image/png" sizes="192x192" href="jouer/icone-192.png">
+<link rel="apple-touch-icon" href="jouer/icone-180.png">
+<meta property="og:title" content="Les Sonneurs de Kêr-Is">
+<meta property="og:description" content="Chaque marée, la ville oublie. Installez la table de jeu en un geste.">
+<meta property="og:image" content="{{SITE}}jouer/icone-512.png">
+<style>
+@font-face { font-family: "Cormorant Unicase"; font-weight: 500; font-display: swap; src: url("polices/cormorant-unicase-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Unicase"; font-weight: 700; font-display: swap; src: url("polices/cormorant-unicase-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya"; font-weight: 400; font-style: italic; font-display: swap; src: url("polices/alegreya-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 400; font-display: swap; src: url("polices/alegreya-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 500; font-display: swap; src: url("polices/alegreya-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; font-display: swap; src: url("polices/alegreya-sans-latin-700-normal.woff2") format("woff2"); }
+
+/* Une seule idée forte : la ligne de marée du logo traverse toute la page.
+   Au-dessus, la nuit et le laiton (ce qui se joue) ; dessous, la mer et le verre de mer. */
+:root {
+  --nuit: #071a1b; --eau: #0e2f2e; --fond: #092223; --laiton: #d4a94f; --laiton-clair: #f3d98c;
+  --nacre: #efe6d3; --brume: #9fb7b0; --verre: #8fd3c1;
+  --titre: "Cormorant Unicase", "Cormorant Garamond", Georgia, serif;
+  --recit: "Alegreya", Georgia, serif;
+  --ui: "Alegreya Sans", "Segoe UI", Roboto, system-ui, sans-serif;
+  --plaque: linear-gradient(180deg, #f7df9a 0%, #dcb55e 42%, #b98a35 100%);
+  /* largeur du logo, et l'échelle d'une unité de son dessin (640 unités de large) */
+  --l: min(92vw, 620px);
+  --haut: clamp(1.5rem, 6vh, 4rem);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--nuit); color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100dvh; background: var(--fond); color: var(--nacre); font: 400 1.0625rem/1.55 var(--ui); overflow-x: hidden; }
+a { color: var(--laiton-clair); text-underline-offset: .18em; }
+:focus-visible { outline: 3px solid var(--verre); outline-offset: 3px; border-radius: 4px; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+
+/* ---------- La rive : le logo, et la marée qui coupe la page à la hauteur de sa ligne */
+.rive {
+  position: relative; isolation: isolate; text-align: center;
+  padding: calc(var(--haut) + env(safe-area-inset-top)) 1.25rem 2.25rem;
+  background: radial-gradient(90% 70% at 50% 0%, #15403f 0%, rgba(7, 26, 27, 0) 64%), var(--nuit);
+}
+.logo { display: block; width: var(--l); height: auto; margin: 0 auto; position: relative; z-index: 1; }
+.maree {
+  position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
+  /* 214 = ligne du logo (228) moins le milieu de la vague dans le motif (14) */
+  top: calc(var(--haut) + env(safe-area-inset-top) + var(--l) * 214 / 640);
+  background-repeat: repeat-x, no-repeat;
+  /* le motif fait 120 unités : il commence à l'unité 40 du logo, d'où 50 % − 220 unités */
+  background-position: calc(50% - var(--l) * 220 / 640) 0, 0 calc(var(--l) * 40 / 640 - 1px);
+  background-size: calc(var(--l) * 120 / 640) calc(var(--l) * 40 / 640), 100% 100%;
+  animation: monte 1.6s cubic-bezier(.3, .08, .2, 1) both;
+}
+.maree.fond {
+  z-index: 0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40' viewBox='0 0 120 40'%3E%3Cpath d='M0 14C20 21 40 21 60 14S100 7 120 14V40H0Z' fill='%230e2f2e'/%3E%3C/svg%3E"),
+    linear-gradient(var(--eau), var(--fond));
+}
+.maree.ligne {
+  z-index: 2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40' viewBox='0 0 120 40'%3E%3Cpath d='M0 25C20 32 40 32 60 25S100 18 120 25' fill='none' stroke='%238fd3c1' stroke-width='1.2' stroke-opacity='.35'/%3E%3Cpath d='M0 14C20 21 40 21 60 14S100 7 120 14' fill='none' stroke='%238fd3c1' stroke-width='2.6'/%3E%3C/svg%3E");
+  background-size: calc(var(--l) * 120 / 640) calc(var(--l) * 40 / 640);
+  background-repeat: repeat-x;
+  bottom: auto; height: calc(var(--l) * 40 / 640);
+}
+@keyframes monte { from { transform: translateY(2.5rem); opacity: 0; } }
+.accroche {
+  position: relative; z-index: 1; margin: .6rem auto 0; max-width: 34ch;
+  font: italic 400 clamp(1.2rem, 1rem + 1.2vw, 1.55rem)/1.35 var(--recit); color: var(--verre);
+}
+.chapeau { position: relative; z-index: 1; margin: .7rem auto 0; max-width: 46ch; color: var(--brume); }
+
+/* ---------- Sous la mer : installer, partager */
+main { padding: 0 1.25rem 3rem; background: linear-gradient(var(--fond), #071c1d 70%); }
+.colonnes { max-width: 1060px; margin: 0 auto; display: grid; gap: 1.25rem; }
+@media (min-width: 880px) { .colonnes { grid-template-columns: 1.25fr 1fr; align-items: start; gap: 2rem; } }
+
+h2 { font: 700 clamp(1.55rem, 1.2rem + 1.4vw, 2.1rem)/1.1 var(--titre); color: var(--laiton-clair); margin: 0 0 .9rem; letter-spacing: .01em; }
+h3 { font: 700 1.15rem/1.25 var(--ui); margin: 1.4rem 0 .5rem; color: var(--nacre); }
+p { margin: .5rem 0; }
+.ici, .partage {
+  background: rgba(7, 26, 27, .55); border: 1px solid rgba(212, 169, 79, .32); border-radius: .75rem;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+}
+
+/* Les étapes sont une vraie suite : on les numérote, en chiffres de laiton */
+ol.etapes { list-style: none; counter-reset: etape; margin: .4rem 0 1.1rem; padding: 0; }
+ol.etapes > li { counter-increment: etape; position: relative; padding: .45rem 0 .45rem 2.6rem; max-width: 60ch; }
+ol.etapes > li::before {
+  content: counter(etape); position: absolute; left: 0; top: .3rem; width: 1.9rem; height: 1.9rem; border-radius: 50%;
+  display: grid; place-items: center; font: 700 1.15rem/1 var(--titre); color: var(--nuit); background: var(--plaque);
+}
+.geste { display: inline-flex; align-items: center; justify-content: center; vertical-align: -.3em; width: 1.6em; height: 1.6em; border: 1px solid rgba(239, 230, 211, .45); border-radius: .35em; margin: 0 .1em; }
+.geste svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 52px; padding: .75rem 1.5rem;
+  border-radius: .6rem; border: 1px solid transparent; font: 700 1.08rem/1.2 var(--ui); text-decoration: none; cursor: pointer;
+}
+.bouton.principal { color: var(--nuit); background: var(--plaque); box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.bouton.principal:hover { filter: brightness(1.07); }
+.bouton.discret { color: var(--laiton-clair); background: transparent; border-color: rgba(212, 169, 79, .55); font-weight: 500; }
+.bouton.discret:hover { background: rgba(212, 169, 79, .12); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0 .25rem; }
+.note { color: var(--brume); font-size: .95rem; }
+.alerte { border-left: 3px solid var(--verre); padding: .5rem .9rem; background: rgba(143, 211, 193, .08); border-radius: 0 .4rem .4rem 0; }
+
+/* L'appareil reconnu vient en tête ; les autres restent dépliables plus bas */
+.appareil { border-top: 1px solid rgba(143, 211, 193, .22); }
+.appareil > summary {
+  cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 1rem .25rem; font: 700 1.25rem/1.2 var(--titre); color: var(--nacre);
+}
+.appareil > summary::-webkit-details-marker { display: none; }
+.appareil > summary::after { content: ""; width: .6rem; height: .6rem; border-right: 2px solid var(--laiton); border-bottom: 2px solid var(--laiton); transform: rotate(45deg); transition: transform .2s; flex: none; }
+.appareil[open] > summary::after { transform: rotate(-135deg); }
+.appareil .contenu { padding: 0 .25rem 1.25rem; }
+.ici .appareil { border-top: 0; }
+.ici .appareil > summary { display: none; }
+.ici .appareil .contenu { padding: 0; }
+.option { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px dashed rgba(143, 211, 193, .3); }
+.autres { max-width: 1060px; margin: 2.5rem auto 0; }
+.autres h2 { font-size: 1.5rem; }
+
+/* Le code à scanner : clair sur nacre, cadré de laiton, sans rien dessus pour qu'il se lise du premier coup */
+.qr { margin: .75rem auto 1rem; width: min(100%, 300px); padding: .9rem; background: var(--nacre); border-radius: .6rem; box-shadow: 0 0 0 3px var(--nuit), 0 0 0 5px var(--laiton); }
+.qr svg { display: block; width: 100%; height: auto; }
+.adresse { text-align: center; font-size: .95rem; word-break: break-all; color: var(--brume); }
+.partage .actions { justify-content: center; }
+.partage p { text-align: center; }
+.annonce { min-height: 1.5em; text-align: center; color: var(--verre); }
+
+footer { padding: 2rem 1.25rem calc(2rem + env(safe-area-inset-bottom)); text-align: center; color: var(--brume); font-size: .92rem; background: #071c1d; }
+footer p { max-width: 70ch; margin: .35rem auto; }
+
+@media (prefers-reduced-motion: reduce) { .maree { animation: none; } .appareil > summary::after { transition: none; } }
+</style>
+</head>
+<body>
+<!--SPRITE-->
+
+<header class="rive">
+  <div class="maree fond" aria-hidden="true"></div>
+  <svg class="logo" viewBox="0 0 640 330" role="img" aria-labelledby="titre-jeu"><title id="titre-jeu">Les Sonneurs de Kêr-Is</title><use href="#logoPage"/></svg>
+  <div class="maree ligne" aria-hidden="true"></div>
+  <p class="accroche">Chaque marée, la ville oublie.</p>
+  <p class="chapeau">Une tablette au centre de la table, un téléphone par joueur, de 1 à 10 joueurs. L'appli est gratuite, sans compte et sans publicité.</p>
+</header>
+
+<main>
+  <div class="colonnes">
+    <section class="ici" id="ici" aria-labelledby="ici-titre" hidden>
+      <h2 id="ici-titre">Sur cet appareil</h2>
+      <p class="alerte" id="integre" hidden>Vous êtes dans le navigateur d'une autre appli. Ouvrez d'abord cette page dans Safari, Chrome ou Edge : ce sont eux qui savent installer le jeu.</p>
+    </section>
+
+    <section class="partage" aria-labelledby="partage-titre">
+      <h2 id="partage-titre">Pour les autres joueurs</h2>
+      <p>Chacun scanne ce code avec l'appareil photo de son téléphone, puis suit les étapes de son appareil.</p>
+      <figure class="qr" aria-label="Code QR vers cette page"><!--QR--></figure>
+      <p class="adresse">{{SITE}}</p>
+      <div class="actions">
+        <button class="bouton discret" type="button" id="partager" hidden>Partager le lien</button>
+        <button class="bouton discret" type="button" id="copier">Copier le lien</button>
+      </div>
+      <p class="annonce" id="annonce" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <section class="autres" aria-labelledby="autres-titre">
+    <h2 id="autres-titre">Tous les appareils</h2>
+
+    <details class="appareil" id="android">
+      <summary>Android, téléphone et tablette</summary>
+      <div class="contenu">
+        <h3>Installer en un geste (conseillé)</h3>
+        <ol class="etapes">
+          <li>Touchez « Ouvrir le jeu ».</li>
+          <li>Dans le bandeau qui apparaît en bas, touchez « Installer ». S'il n'apparaît pas : menu <span class="geste" aria-label="trois points"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg></span> de Chrome, puis « Installer l'appli » ou « Ajouter à l'écran d'accueil ».</li>
+          <li>L'icône Kêr-Is arrive sur l'écran d'accueil. Elle marche ensuite sans internet.</li>
+        </ol>
+        <div class="actions"><a class="bouton principal" href="jouer/?installer=1">Ouvrir le jeu</a></div>
+        <p class="note">Android 7 ou plus récent, avec Chrome, Edge ou Samsung Internet.</p>
+        <div class="option">
+          <h3>Ou l'appli Android classique</h3>
+          <p>Le même jeu, en fichier à installer soi-même (environ 45 Mo).</p>
+          <ol class="etapes">
+            <li>Touchez « Télécharger l'appli Android », puis ouvrez le fichier reçu.</li>
+            <li>Android demande d'autoriser votre navigateur à installer des applis : acceptez, puis touchez « Installer ».</li>
+          </ol>
+          <div class="actions"><a class="bouton discret" href="{{DEPOT}}/releases/latest/download/KerIs.apk">Télécharger l'appli Android</a></div>
+          <p class="note">En 2027, Google commencera à demander une étape de vérification en plus pour les applis installées hors du Play Store. L'installation par « Ouvrir le jeu » n'est pas concernée.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="appareil" id="ios">
+      <summary>iPhone et iPad</summary>
+      <div class="contenu">
+        <h3>Installer en un geste (conseillé)</h3>
+        <ol class="etapes">
+          <li>Dans Safari, touchez « Ouvrir le jeu ».</li>
+          <li>Touchez <span class="geste" aria-label="trois points"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></span> à côté de l'adresse, puis « Partager » <span class="geste" aria-label="bouton Partager"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg></span>, puis « Sur l'écran d'accueil ». Sur un iPhone plus ancien, le bouton Partager est directement en bas de l'écran.</li>
+          <li>Laissez « Ouvrir comme app web » activé et touchez « Ajouter ». L'icône Kêr-Is marche ensuite sans internet.</li>
+        </ol>
+        <div class="actions"><a class="bouton principal" href="jouer/?installer=1">Ouvrir le jeu</a></div>
+        <p class="note">iPhone et iPad avec iOS 16.4 ou plus récent. Chrome et Edge savent aussi le faire, par leur bouton Partager.</p>
+        <div class="option">
+          <h3>Pour les curieux : l'appli iPhone en fichier</h3>
+          <p>Sans compte développeur payant, Apple n'accepte ce fichier qu'à travers Sideloadly ou AltStore, depuis un ordinateur, et il faut le réinstaller tous les 7 jours. L'installation en un geste donne le même jeu, sans ces contraintes.</p>
+          <div class="actions"><a class="bouton discret" href="{{DEPOT}}/releases/latest/download/KerIs.ipa">Télécharger le fichier iPhone</a></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="appareil" id="ordi">
+      <summary>Ordinateur : Windows, Mac, Linux, Chromebook</summary>
+      <div class="contenu">
+        <p>Un ordinateur peut servir de table : posez-le au centre, et chaque joueur rejoint avec son téléphone.</p>
+        <div class="actions"><a class="bouton principal" href="jouer/?installer=1">Jouer dans ce navigateur</a></div>
+        <h3>Pour l'avoir comme une appli</h3>
+        <ul class="navigateurs">
+          <li data-nav="chrome">Chrome, Edge ou Opera : touchez l'icône d'installation à droite de la barre d'adresse, ou passez par le menu, puis « Installer Les Sonneurs de Kêr-Is ».</li>
+          <li data-nav="safari">Safari sur Mac : menu Fichier, puis « Ajouter au Dock ».</li>
+          <li data-nav="firefox">Firefox : le jeu marche très bien dans un onglet, sans installation.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p>Version {{VERSION}}. Gratuit, sans compte et sans publicité. Une fois ouvert, le jeu marche sans internet.</p>
+  <p>Le conteur peut s'appuyer sur l'IA gratuite de votre choix : bouton « Choisir une IA gratuite » sur l'accueil du jeu.</p>
+  <p><a href="{{DEPOT}}">Code source et fichiers d'installation</a></p>
+</footer>
+
+<script>
+(() => {
+  const ua = navigator.userAgent;
+  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const ios = ipad || /iPhone|iPod/.test(ua);
+  const android = /Android/i.test(ua);
+  const appareil = ios ? 'ios' : android ? 'android' : 'ordi';
+  const titres = { ios: ipad ? 'Sur votre iPad' : 'Sur votre iPhone', android: 'Sur votre appareil Android', ordi: 'Sur cet ordinateur' };
+
+  // L'appareil reconnu passe en tête, déplié ; les autres restent en bas.
+  const ici = document.getElementById('ici');
+  const bloc = document.getElementById(appareil);
+  document.getElementById('ici-titre').textContent = titres[appareil];
+  bloc.open = true;
+  ici.append(bloc);
+  ici.hidden = false;
+  document.getElementById('autres-titre').textContent = 'Autres appareils';
+
+  // Les navigateurs intégrés aux applis (messageries, réseaux) ne savent pas installer.
+  if (/FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|TikTok|musical_ly|LinkedInApp|GSA\/|; wv\)/.test(ua)) {
+    document.getElementById('integre').hidden = false;
+  }
+
+  // Sur ordinateur, on met en avant la consigne du navigateur utilisé.
+  if (appareil === 'ordi') {
+    const nav = /Firefox\//.test(ua) ? 'firefox' : (/Safari\//.test(ua) && !/Chrome\/|Chromium\//.test(ua)) ? 'safari' : 'chrome';
+    const liste = bloc.querySelector('.navigateurs');
+    const choisi = liste.querySelector(`[data-nav="${nav}"]`);
+    if (choisi) { choisi.style.fontWeight = '700'; liste.prepend(choisi); }
+  }
+
+  const adresse = document.querySelector('.adresse').textContent.trim();
+  const annonce = document.getElementById('annonce');
+  const dire = texte => { annonce.textContent = texte; setTimeout(() => { if (annonce.textContent === texte) annonce.textContent = ''; }, 4000); };
+
+  const partager = document.getElementById('partager');
+  if (navigator.share) {
+    partager.hidden = false;
+    partager.addEventListener('click', () => navigator.share({ title: 'Les Sonneurs de Kêr-Is', text: 'Installe la table de jeu des Sonneurs de Kêr-Is :', url: adresse }).catch(() => {}));
+  }
+  document.getElementById('copier').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(adresse); dire('Lien copié.'); }
+    catch { dire('Copie impossible ici : recopiez l’adresse ci-dessus.'); }
+  });
+})();
+</script>
+</body>
+</html>
