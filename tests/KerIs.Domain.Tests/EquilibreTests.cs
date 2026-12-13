@@ -25,18 +25,18 @@ public class EquilibreTests(ITestOutputHelper sortie)
         const int nuits = 300;
         var gagnees = 0;
         var parDernierGlas = 0;
-        var marees = new List<int>();
+        var marees = new List<int>(); var sansBascule = 0;
         for (var graine = 0; graine < nuits; graine++)
         {
             var nuit = new Nuit(Enumerable.Range(1, joueurs).Select(i => $"J{i}").ToList(), new HasardGraine(graine));
             nuit.Commencer();
             if (Jouer(nuit, new Random(graine))) parDernierGlas++;
-            if (nuit.Phase == Phase.Gagnee) { gagnees++; marees.Add(nuit.Maree); }
+            if (nuit.Phase == Phase.Gagnee) { gagnees++; marees.Add(nuit.Maree); if (!nuit.BasculeFaite) sansBascule++; }
         }
         var taux = 100.0 * gagnees / nuits;
         sortie.WriteLine($"{joueurs} joueur(s), {Nuit.SonneursPour(joueurs)} Sonneur(s) : {taux:0}% de nuits gagnées, " +
-                         $"marée moyenne à la victoire {(marees.Count > 0 ? marees.Average() : 0):0.0}, Dernier Glas tenté {parDernierGlas} fois");
-        Assert.InRange(taux, 35, 98);
+                         $"marée moyenne à la victoire {(marees.Count > 0 ? marees.Average() : 0):0.0}, Dernier Glas tenté {parDernierGlas} fois, victoires avant la Bascule {sansBascule}");
+        Assert.InRange(taux, 45, 90); // une courbe à peu près plate, de 1 à 10 joueurs
     }
 
     /// <summary>Joue la nuit jusqu'au bout. Renvoie vrai si la table a tenté le Dernier Glas.</summary>
@@ -79,9 +79,9 @@ public class EquilibreTests(ITestOutputHelper sortie)
         var (h, note) = (cible.h, cible.note!);
         prises.Add(h.Id);
 
-        bool Prevoir(TypeAction type, string quoi = "")
+        bool Prevoir(TypeAction type, string quoi = "", int souvenir = -1)
         {
-            try { nuit.Prevoir(s.Numero, type, quoi); return true; }
+            try { nuit.Prevoir(s.Numero, type, quoi, souvenir); return true; }
             catch (KerIsException) { return false; }
         }
 
@@ -95,8 +95,9 @@ public class EquilibreTests(ITestOutputHelper sortie)
         var ancre = false;
         while (budget > 0 && restants.Contains(note))
         {
-            var des = Math.Max(1, 2 + nuit.LiensConnus(h) - mefiance);
-            if (mefiance > 0 && (budget < 2 || des < 2))
+            // Convaincre demande autant de succès que la méfiance : on parle d'abord si les dés ont trop peu de chances.
+            var des = nuit.DesPour(h);
+            if (mefiance > 0 && (budget < 2 || des < 2 * mefiance))
             {
                 if (!Prevoir(TypeAction.Parler, h.Id)) break;
                 mefiance--; budget--;
@@ -106,9 +107,9 @@ public class EquilibreTests(ITestOutputHelper sortie)
                 if (!Prevoir(TypeAction.Parler, h.Id)) break;
                 budget--; restants.RemoveAt(restants.Count - 1);
             }
-            else if (!ancre && h.ProchainOubli == note && nuit.Perles > 0 && budget < 2)
+            else if (!ancre && note.Etat == EtatSouvenir.Present && nuit.Perles > 0 && budget < 2)
             {
-                if (!Prevoir(TypeAction.Ancrer, h.Id)) break;
+                if (!Prevoir(TypeAction.Ancrer, h.Id, note.Index)) break;
                 budget--; ancre = true;
             }
             else if (budget >= 2)

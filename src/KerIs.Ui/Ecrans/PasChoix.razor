@@ -95,7 +95,7 @@
                                         {
                                             var option = o;
                                             <button class="action @Classe(option.Type)" disabled="@(!option.Possible)"
-                                                    @onclick="() => Vm.Prevoir(option.Type, option.Cible)">
+                                                    @onclick="() => Vm.Prevoir(option.Type, option.Cible, option.Souvenir)">
                                                 <svg aria-hidden="true"><use href="#@Symbole(option.Type)" /></svg>@option.Libelle
                                             </button>
                                         }
@@ -134,7 +134,7 @@
                 @if (Vm.PeutFouiller)
                 {
                     <button class="bouton discret" @onclick="() => Vm.Prevoir(TypeAction.Fouiller)">
-                        <svg aria-hidden="true"><use href="#sym-ecume" /></svg>Fouiller la grève, 1 souffle
+                        <svg aria-hidden="true"><use href="#sym-ecume" /></svg>Fouiller la grève, 1 souffle : une carte, un signe à lire
                     </button>
                 }
                 <button class="bouton principal grand" disabled="@Vm.Occupe" @onclick="Vm.ValiderMesPasAsync">Valider mes pas</button>
@@ -149,7 +149,7 @@
     private readonly CancellationTokenSource _arret = new();
 
     private string Decalage =>
-        (Tour * (1 - (double)Vm.SecondesRestantes / TableViewModel.SecondesDuSablier)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        (Tour * (1 - (double)Vm.SecondesRestantes / Vm.DureeDuSablier)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     protected override void OnInitialized() => _ = Sablier(_arret.Token);
 

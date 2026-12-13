@@ -9,7 +9,7 @@
         <h1>Passez la tablette à @sonneur.Nom</h1>
         <p class="roles">@Vm.Roles(sonneur)</p>
         <p class="aide-passage">
-            Vous aurez @TableViewModel.SecondesDuSablier secondes et @Souffles(sonneur.Souffles).
+            Vous aurez @Vm.DureeDuSablier secondes et @Souffles(sonneur.Souffles).
             Rien ne se joue avant le dévoilement : les autres ne verront vos pas qu'à ce moment-là.
         </p>
         <button class="bouton principal grand" @onclick="Vm.PretAChoisir">Je suis prêt, retourner le sablier</button>

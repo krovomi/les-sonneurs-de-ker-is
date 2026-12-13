@@ -13,6 +13,9 @@ public sealed partial class Nuit
 {
     public const int MareeFatale = 8;
     public const int MareeDeLaBascule = 5;
+
+    /// <summary>La Bascule arrive au plus tard à ce Ressac, même si la marée n'a pas atteint 5 : elle a lieu à chaque nuit qui dure.</summary>
+    public const int RessacDeLaBascule = 3;
     public const int MareeDuDernierGlas = 7;
     public const int PerlesAuDepart = 12;
     public const int JoueursMax = 10;
@@ -48,6 +51,7 @@ public sealed partial class Nuit
         // Tout ce que la nuit cache est tiré dès le début : la Bascule, les vœux, les paquets du ressac.
         var type = (TypeBascule)_hasard.Tirer(3);
         _mensonge = type == TypeBascule.Menteur ? Nuit1.Mensonges[_hasard.Tirer(Nuit1.Mensonges.Count)] : null;
+        if (_mensonge is not null) PoserLeVraiOrdre(_mensonge);
         Bascule = Nuit1.Bascule(type, _mensonge);
         var voeux = Melanger(Nuit1.Voeux).ToList();
         Joueurs = groupes.SelectMany((g, k) => g.Select(p => (p, k))).Select((x, i) => new Joueur(x.p, x.k + 1, voeux[i % voeux.Count])).ToList();
@@ -57,6 +61,9 @@ public sealed partial class Nuit
     }
 
     public int Maree { get; private set; }
+
+    /// <summary>Le nombre de marées ouvertes depuis le début de la nuit : c'est lui qui fait tourner les rôles et l'ordre, pas le niveau de l'eau.</summary>
+    public int MareesJouees { get; private set; }
     public Phase Phase { get; private set; } = Phase.Preparation;
     public IReadOnlyList<Lieu> Lieux { get; }
     public IReadOnlyList<Habitant> Habitants { get; }
@@ -79,7 +86,7 @@ public sealed partial class Nuit
     /// <summary>Les souvenirs confiés, dans l'ordre où on les a entendus.</summary>
     public IReadOnlyList<EntreeCarnet> Carnet => _carnet;
 
-    /// <summary>Le fragment à retrouver. Jamais affiché : les joueurs le déduisent des souvenirs. La Bascule peut le changer.</summary>
+    /// <summary>Le fragment à retrouver. Jamais affiché : les joueurs le déduisent des souvenirs. Il est fixé dès le début de la nuit.</summary>
     public Chant Fragment { get; private set; }
 
     public int MurmureCourant { get; private set; }
@@ -96,7 +103,7 @@ public sealed partial class Nuit
         [.. Chants.Graves.Where(c => c != Chants.Reflux || !RefluxChante), .. FragmentConnu ? [Fragment] : Array.Empty<Chant>()];
 
     /// <summary>Souffles de chaque Sonneur à chaque marée, selon le nombre de Sonneurs.</summary>
-    public static int SoufflesParMaree(int sonneurs) => sonneurs switch { 1 => 5, 2 => 4, 3 or 4 => 3, _ => 2 };
+    public static int SoufflesParMaree(int sonneurs) => sonneurs switch { 1 => 6, 2 => 4, 3 or 4 => 3, _ => 2 };
 
     /// <summary>Un Sonneur par joueur jusqu'à 5 ; au-delà, un Sonneur pour deux (le dernier joue seul si le nombre est impair).</summary>
     public static int SonneursPour(int joueurs) => joueurs < SeuilDesDuos ? joueurs : (joueurs + 1) / 2;
@@ -115,18 +122,21 @@ public sealed partial class Nuit
     public Joueur PasDe(Sonneur s)
     {
         var j = JoueursDe(s.Numero);
-        return j.Count == 2 ? j[(Math.Max(1, Maree) - 1) % 2] : j[0];
+        return j.Count == 2 ? j[(Math.Max(1, MareesJouees) - 1) % 2] : j[0];
     }
 
     /// <summary>En duo, celui qui écoute les habitants à cette marée ; seul, personne.</summary>
     public Joueur? OreilleDe(Sonneur s)
     {
         var j = JoueursDe(s.Numero);
-        return j.Count == 2 ? j[Math.Max(1, Maree) % 2] : null;
+        return j.Count == 2 ? j[Math.Max(1, MareesJouees) % 2] : null;
     }
 
-    /// <summary>Dés lancés pour convaincre : 2, plus les liens connus (2 au plus), moins la méfiance, au moins 1.</summary>
-    public int DesPour(Habitant h) => Math.Max(1, 2 + LiensConnus(h) - h.Mefiance);
+    /// <summary>Dés lancés pour convaincre : 2, plus 1 par souvenir déjà entendu qui parle de cet habitant (2 au plus).</summary>
+    public int DesPour(Habitant h) => 2 + LiensConnus(h);
+
+    /// <summary>Succès qu'il faut aux dés pour convaincre : autant que sa méfiance, au moins 1.</summary>
+    public static int SuccesRequis(Habitant h) => Math.Max(1, h.Mefiance);
 
     public int LiensConnus(Habitant h) => Math.Min(2, _carnet.Count(e => e.Souvenir.Lien == h.Id));
 
@@ -143,7 +153,10 @@ public sealed partial class Nuit
 
     // ------------------------------------------------------------------ Murmures
 
-    /// <summary>Le Sonneur qui tient la tablette garde son murmure (+1 souffle) ou le dit à la table (il entre au journal).</summary>
+    /// <summary>
+    /// Le Sonneur qui tient la tablette garde son murmure (+1 souffle, et il n'a plus le droit de le répéter)
+    /// ou le dit à la table : il entre au journal et la table gagne un jeton cloche.
+    /// </summary>
     public IReadOnlyList<Evenement> RecevoirMurmure(bool garder)
     {
         Exiger(Phase.Murmures);
@@ -151,10 +164,10 @@ public sealed partial class Nuit
         var texte = _murmures[MurmureCourant];
         Evenement e;
         if (garder) { s.Souffles++; e = new MurmureGarde(s); }
-        else { _journal.Add(texte); e = new MurmurePartage(s, texte); }
+        else { _journal.Add(texte); e = new MurmurePartage(s, texte); Cloches++; }
         MurmureCourant++;
         if (MurmureCourant >= Sonneurs.Count) OuvrirLePas();
-        return [e];
+        return garder ? [e] : [e, new JetonCloche(Cloches)];
     }
 
     // ------------------------------------------------------------------ Glas
@@ -230,6 +243,7 @@ public sealed partial class Nuit
     {
         var souffles = SoufflesParMaree(Sonneurs.Count) + _bonusSouffles;
         _bonusSouffles = 0;
+        MareesJouees++;
         foreach (var s in Sonneurs) { s.Souffles = souffles; s.NoteOfferteJouee = false; }
         if (_brume)
         {
@@ -250,7 +264,7 @@ public sealed partial class Nuit
         _carnet.Add(new EntreeCarnet(h, souvenir));
         if (!connuAvant && FragmentConnu)
         {
-            _notesReuniesA ??= Maree;
+            _notesReunisAvantLaBascule ??= !BasculeFaite;
             return [new SouvenirConfie(h, souvenir), new NotesReunies()];
         }
         return [new SouvenirConfie(h, souvenir)];
@@ -351,15 +365,15 @@ public sealed partial class Nuit
     }
 
     private List<string> IndicesDeNotes() => Habitants.SelectMany(h => h.Souvenirs.Where(s => s.Rang is not null && s.Disponible)
-        .Select(s => $"Le {Ordinal(s.Index)} souvenir de {h.Nom}, en partant du plus ancien, garde une note du Chant de Kêr-Is.")).ToList();
+        .Select(s => $"Le {Ordinal(s.Index)} souvenir {Grammaire.De(h.Nom)}, en partant du plus ancien, garde une note du Chant de Kêr-Is.")).ToList();
 
     private List<string> IndicesDOubli() => Habitants.Where(h => h.ProchainOubli is not null)
-        .Select(h => $"Au prochain ressac, {h.Nom} oubliera ceci : « {Debut(h.ProchainOubli!.Texte)} »").ToList();
+        .Select(h => $"Au prochain ressac, {Grammaire.Dans(h.Nom)} oubliera ceci : « {Debut(h.ProchainOubli!.Texte)} »").ToList();
 
     private List<string> IndicesDeLiens() => Habitants.SelectMany(h => h.Souvenirs.Where(s => s.Lien is not null && s.Disponible)
             .Select(s => (h, cible: HabitantDe(s.Lien!))))
         .Where(x => x.cible.Mefiance > 0)
-        .Select(x => $"{x.h.Nom} se souvient de {x.cible.Nom}. Entendre ce souvenir aidera à convaincre {x.cible.Nom}.").ToList();
+        .Select(x => $"{x.h.Nom} se souvient {Grammaire.De(x.cible.Nom)}. Entendre ce souvenir aidera à convaincre {Grammaire.Dans(x.cible.Nom)}.").ToList();
 
     private List<string> IndicesDeMer() => ProchainRessac is { } c ? [$"La mer prépare son prochain ressac : {c.Titre}. {c.Texte}"] : [];
 

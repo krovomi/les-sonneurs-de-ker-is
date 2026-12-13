@@ -4,7 +4,7 @@ namespace KerIs.Domain;
 public sealed partial class Nuit
 {
     private readonly HashSet<string> _chantsSonnes = [];
-    private int? _notesReuniesA;
+    private bool? _notesReunisAvantLaBascule;
     private bool _clocheAuxDes;
     private bool _unLieuEnglouti;
 
@@ -14,11 +14,11 @@ public sealed partial class Nuit
         "deux_ancres" => PerlesAuDepart - Perles >= 2,
         "appel" => _chantsSonnes.Contains(Chants.Appel.Id),
         "reflux" => RefluxChante,
-        "cinq_avant_6" => _notesReuniesA is < 6,
+        "cinq_avant_bascule" => _notesReunisAvantLaBascule == true,
         "roi" => _carnet.Any(e => e.Habitant.Id == "gradlon"),
         "cloche" => _clocheAuxDes,
         "morgane_cle" => HabitantDe("morgane").Souvenirs[4].Etat == EtatSouvenir.Livre,
-        "victoire_tot" => Phase == Phase.Gagnee && Maree < MareeDuDernierGlas,
+        "victoire_tot" => Phase == Phase.Gagnee && Maree <= 5,
         "au_sec" => Phase == Phase.Gagnee && !_unLieuEnglouti,
         _ => false,
     };

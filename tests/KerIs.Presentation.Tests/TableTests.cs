@@ -150,6 +150,8 @@ public class TableTests
     public async Task Un_secret_lu_reste_dans_la_main_tant_qu_on_ne_le_dit_pas()
     {
         var table = await JusquAuPas();
+        Assert.False(table.SignesPossibles); // personne n'a encore fouillé la grève
+        table.Nuit!.LecturesDeSignes = 1;
         Assert.True(table.SignesPossibles);
         table.Ouvrir(Panneau.Signes);
 

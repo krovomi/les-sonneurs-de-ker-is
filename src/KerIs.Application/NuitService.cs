@@ -44,7 +44,7 @@ public sealed class NuitService(IFabriqueConteur fabrique)
     // ------------------------------------------------------------------ Le Pas en secret
 
     /// <summary>Ajoute une action au plan secret d'un Sonneur. Rien n'est raconté : personne ne doit l'entendre.</summary>
-    public void Prevoir(int sonneur, TypeAction type, string cible = "") => (Nuit ?? throw PasDeNuit()).Prevoir(sonneur, type, cible);
+    public void Prevoir(int sonneur, TypeAction type, string cible = "", int souvenir = -1) => (Nuit ?? throw PasDeNuit()).Prevoir(sonneur, type, cible, souvenir);
 
     public void Retirer(int sonneur, int index) => (Nuit ?? throw PasDeNuit()).Retirer(sonneur, index);
 

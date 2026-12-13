@@ -25,13 +25,18 @@ public sealed partial class Nuit
         return _paquets[paquet].Dequeue();
     }
 
-    /// <summary>Fin du glas : le ressac. Une carte est tirée, la marée bouge, puis chaque habitant oublie son plus vieux souvenir.</summary>
+    /// <summary>
+    /// Fin du glas : le ressac. Une carte est tirée, la marée bouge, puis la mer prend des souvenirs :
+    /// en Calme, seulement aux habitants dont le lieu a de l'eau ; en Houle et en Tempête, à tous.
+    /// Au troisième Ressac, la Bascule arrive si elle n'est pas déjà venue.
+    /// </summary>
     public IReadOnlyList<Evenement> LaisserMonterLaMaree()
     {
         Exiger(Phase.Glas);
         SoufflesGardes = 0;
         _suite.Clear();
-        var carte = Piocher(PaquetCourant);
+        var paquet = PaquetCourant;
+        var carte = Piocher(paquet);
         _nbRessacs++;
         var ev = new List<Evenement>();
         switch (carte.Type)
@@ -46,7 +51,8 @@ public sealed partial class Nuit
             default:
                 ev.AddRange(MonterMaree(CauseMaree.Ressac, carte));
                 if (Finie) return Conclure(ev);
-                if (carte.Type == TypeRessac.GrandeMaree)
+                // Le second cran de la Grande marée s'arrête à 7 : la table garde toujours sa chance au Dernier Glas.
+                if (carte.Type == TypeRessac.GrandeMaree && Maree < MareeDuDernierGlas)
                 {
                     ev.AddRange(MonterMaree(CauseMaree.Ressac));
                     if (Finie) return Conclure(ev);
@@ -57,6 +63,9 @@ public sealed partial class Nuit
         {
             case TypeRessac.Houle:
                 foreach (var l in Lieux.Where(l => !l.Englouti).OrderBy(l => l.Altitude).Take(2).ToList()) ev.AddRange(MonterEau(l));
+                break;
+            case TypeRessac.GrandeMaree:
+                foreach (var l in Lieux.Where(l => !l.Englouti && l.Eau > 0).ToList()) ev.AddRange(MonterEau(l));
                 break;
             case TypeRessac.RefluxDeTempete:
                 if (Lieux.Where(l => !l.Englouti).OrderBy(l => l.Altitude).FirstOrDefault() is { } bas) ev.AddRange(MonterEau(bas));
@@ -69,11 +78,13 @@ public sealed partial class Nuit
         }
         foreach (var h in Habitants)
         {
+            if (paquet == PaquetRessac.Calme && LieuDe(h.LieuId).Eau == 0) continue;
             if (h.ProchainOubli is not { } s) continue;
             s.Etat = EtatSouvenir.Oublie;
             s.OublieAuRessac = _nbRessacs;
             ev.Add(new SouvenirOublie(h, s));
         }
+        if (!BasculeFaite && _nbRessacs >= RessacDeLaBascule) ev.AddRange(Basculer());
         ev.AddRange(OuvrirMaree());
         return Conclure(ev);
     }

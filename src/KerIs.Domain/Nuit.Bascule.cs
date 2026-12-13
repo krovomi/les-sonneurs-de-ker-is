@@ -1,6 +1,6 @@
 namespace KerIs.Domain;
 
-/// <summary>La Bascule : le retournement tiré au début de la nuit, dévoilé la première fois que la marée atteint 5.</summary>
+/// <summary>La Bascule : le retournement tiré au début de la nuit, dévoilé au troisième Ressac, ou plus tôt si la marée atteint 5.</summary>
 public sealed partial class Nuit
 {
     private readonly Mensonge? _mensonge;
@@ -17,11 +17,8 @@ public sealed partial class Nuit
         switch (Bascule.Type)
         {
             case TypeBascule.Menteur when _mensonge is not null:
-                var menteur = HabitantDe(_mensonge.Menteur).Souvenirs.First(s => s.Rang is not null);
-                var autre = HabitantDe(_mensonge.Autre).Souvenirs.First(s => s.Rang is not null);
-                (menteur.Rang, autre.Rang) = (autre.Rang, menteur.Rang);
-                menteur.Dementi = _mensonge.Texte;
-                Fragment = FragmentActuel();
+                // Le vrai ordre est fixé depuis le début : la Bascule ne fait que révéler le démenti.
+                HabitantDe(_mensonge.Menteur).Souvenirs.First(s => s.Rang is not null).Dementi = _mensonge.Texte;
                 break;
             case TypeBascule.AhesPassee:
                 foreach (var s in Habitants.SelectMany(h => h.Souvenirs).Where(s => s.Etat == EtatSouvenir.Ancre).Take(2)) s.Etat = EtatSouvenir.Present;
@@ -34,6 +31,17 @@ public sealed partial class Nuit
                 break;
         }
         return ev;
+    }
+
+    /// <summary>
+    /// Un habitant ment sur la place de sa note : on échange tout de suite sa place et celle de l'autre.
+    /// Le fragment à sonner est donc le vrai dès la première marée, et les signes disent la vérité.
+    /// </summary>
+    private void PoserLeVraiOrdre(Mensonge mensonge)
+    {
+        var menteur = HabitantDe(mensonge.Menteur).Souvenirs.First(s => s.Rang is not null);
+        var autre = HabitantDe(mensonge.Autre).Souvenirs.First(s => s.Rang is not null);
+        (menteur.Rang, autre.Rang) = (autre.Rang, menteur.Rang);
     }
 
     private Chant FragmentActuel() => new("fragment", "Fragment du Chant de Kêr-Is",

@@ -55,8 +55,8 @@
 
     private static string? Titre(int m) => m switch
     {
-        Nuit.MareeDeLaBascule => "Marée 5 : la Bascule",
-        Nuit.MareeDuDernierGlas => "Marée 7 : le Dernier Glas devient possible",
+        Nuit.MareeDeLaBascule => "Marée 5 : la Bascule, si le troisième Ressac ne l'a pas déjà amenée",
+        Nuit.MareeDuDernierGlas => "Marée 7 : le Dernier Glas devient possible (une Grande marée ne passe jamais au-dessus)",
         Nuit.MareeFatale => "Marée 8 : la mer gagne",
         _ => null,
     };

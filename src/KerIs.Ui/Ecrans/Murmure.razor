@@ -1,4 +1,4 @@
-@* Les murmures : chaque Sonneur lit un indice en secret, le garde (un souffle de plus) ou le dit à la table. *@
+@* Les murmures : chaque Sonneur lit un indice en secret, le garde (un souffle de plus, sans le répéter) ou le dit à la table (un jeton cloche). *@
 @inherits EcranBase
 
 @if (Vm.Nuit is { SonneurDuMurmure: { } sonneur } n)
@@ -17,10 +17,10 @@
             <blockquote class="secret">@n.TexteDuMurmure</blockquote>
             <div class="choix-deux">
                 <button class="bouton principal" disabled="@Vm.Occupe" @onclick="Vm.GarderMurmureAsync">
-                    Le garder pour moi<small>un souffle de plus à cette marée</small>
+                    Le garder pour moi<small>un souffle de plus à cette marée, et je n'en dis rien</small>
                 </button>
                 <button class="bouton discret" disabled="@Vm.Occupe" @onclick="Vm.DireMurmureAsync">
-                    Le dire à la table<small>il entre au journal de la nuit</small>
+                    Le dire à la table<small>il entre au journal, et la table gagne un jeton cloche</small>
                 </button>
             </div>
         }

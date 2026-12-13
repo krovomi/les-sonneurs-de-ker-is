@@ -26,12 +26,12 @@ public sealed partial class Nuit
     /// <summary>L'ordre de la marée : à chaque marée, un autre Sonneur ouvre le dévoilement.</summary>
     public IReadOnlyList<Sonneur> OrdreDeMaree()
     {
-        var debut = (Math.Max(1, Maree) - 1) % Sonneurs.Count;
+        var debut = (Math.Max(1, MareesJouees) - 1) % Sonneurs.Count;
         return [.. Sonneurs.Skip(debut), .. Sonneurs.Take(debut)];
     }
 
     /// <summary>Ajoute une action au plan secret d'un Sonneur. Seuls le coût et la cible sont vérifiés ; le reste se joue au dévoilement.</summary>
-    public IReadOnlyList<Evenement> Prevoir(int numero, TypeAction type, string cible = "")
+    public IReadOnlyList<Evenement> Prevoir(int numero, TypeAction type, string cible = "", int souvenir = -1)
     {
         Exiger(Phase.Pas);
         var s = SonneurDe(numero);
@@ -58,13 +58,21 @@ public sealed partial class Nuit
                 var h = HabitantDe(cible);
                 if (h.LieuId != LieuPrevu(numero))
                     throw new KerIsException("pas_ici", $"{h.Nom} est {Grammaire.A(LieuDe(h.LieuId).Nom)}. Prévoyez d'abord d'y marcher.");
+                if (type == TypeAction.Ancrer)
+                {
+                    if (souvenir < 0) souvenir = h.ProchainOubli?.Index ?? -1;
+                    if (souvenir < 0 || souvenir >= h.Souvenirs.Count || h.Souvenirs[souvenir].Etat != EtatSouvenir.Present)
+                        throw new KerIsException("rien_a_ancrer", $"Ce souvenir de {Grammaire.Dans(h.Nom)} n'est plus à protéger.");
+                    if (PlanDe(numero).Any(a => a.Type == TypeAction.Ancrer && a.Cible == cible && a.Souvenir == souvenir))
+                        throw new KerIsException("deja_prevu", "Une perle est déjà prévue sur ce souvenir.");
+                }
                 break;
         }
         var cout = Actions.Cout(type);
         if (SoufflesPrevus(numero) + cout > s.Souffles)
             throw new KerIsException("souffle", $"{s.Nom} n'a plus assez de souffle pour {Actions.Verbe(type)}.");
         if (!_plans.TryGetValue(numero, out var plan)) _plans[numero] = plan = [];
-        plan.Add(new ActionPrevue(type, cible));
+        plan.Add(new ActionPrevue(type, cible, type == TypeAction.Ancrer ? souvenir : -1));
         return [];
     }
 
@@ -133,7 +141,7 @@ public sealed partial class Nuit
                 TypeAction.Marcher => Marcher(s.Numero, a.Cible),
                 TypeAction.Parler => Parler(s.Numero, a.Cible),
                 TypeAction.Convaincre => Convaincre(s.Numero, a.Cible),
-                TypeAction.Ancrer => Ancrer(s.Numero, a.Cible),
+                TypeAction.Ancrer => Ancrer(s.Numero, a.Cible, a.Souvenir),
                 TypeAction.Fouiller => Fouiller(s.Numero),
                 _ => Ecouter(s.Numero, a.Cible),
             };
@@ -175,7 +183,10 @@ public sealed partial class Nuit
         return Conclure(Confier(h, h.PlusRecentDisponible!));
     }
 
-    /// <summary>Convaincre : on lance les dés. Perle ou cloche, il confie son souvenir le plus ancien. Vague, l'eau monte.</summary>
+    /// <summary>
+    /// Convaincre : on lance 2 dés, plus 1 par lien connu. Il faut autant de succès (perle ou cloche) que sa méfiance, au moins 1 :
+    /// alors il confie son souvenir le plus ancien, et un de plus par succès au-delà. Chaque cloche donne un jeton ; chaque vague fait monter l'eau.
+    /// </summary>
     public IReadOnlyList<Evenement> Convaincre(int numero, string habitantId)
     {
         Exiger(Phase.Pas);
@@ -183,11 +194,11 @@ public sealed partial class Nuit
         Payer(s, 2);
         var faces = Enumerable.Range(0, DesPour(h)).Select(_ => De.Lancer(_hasard)).ToList();
         var ev = new List<Evenement> { new DesLances(h, faces) };
-        foreach (var f in faces.Where(f => f is FaceDe.Perle or FaceDe.Cloche))
-        {
-            if (h.PlusAncienDisponible is { } souvenir) ev.AddRange(Confier(h, souvenir));
-            if (f == FaceDe.Cloche) { Cloches++; _clocheAuxDes = true; ev.Add(new JetonCloche(Cloches)); }
-        }
+        var succes = faces.Count(f => f is FaceDe.Perle or FaceDe.Cloche);
+        var requis = SuccesRequis(h);
+        if (succes >= requis)
+            for (var k = 0; k <= succes - requis && h.PlusAncienDisponible is { } souvenir; k++) ev.AddRange(Confier(h, souvenir));
+        foreach (var _ in faces.Where(f => f == FaceDe.Cloche)) { Cloches++; _clocheAuxDes = true; ev.Add(new JetonCloche(Cloches)); }
         foreach (var _ in faces.Where(f => f == FaceDe.Vague))
         {
             var lieu = LieuDe(h.LieuId);
@@ -199,12 +210,17 @@ public sealed partial class Nuit
         return Conclure(ev);
     }
 
-    /// <summary>Ancrer : une perle protège le prochain souvenir que la mer allait prendre.</summary>
-    public IReadOnlyList<Evenement> Ancrer(int numero, string habitantId)
+    /// <summary>
+    /// Ancrer : une perle protège le souvenir choisi (0 pour le plus ancien ; sans choix, le prochain que la mer allait prendre).
+    /// La mer prendra le suivant à sa place : on ancre ce qui compte, pas ce qui est le plus vieux.
+    /// </summary>
+    public IReadOnlyList<Evenement> Ancrer(int numero, string habitantId, int index = -1)
     {
         Exiger(Phase.Pas);
         var (s, h) = Rencontre(numero, habitantId);
-        var souvenir = h.ProchainOubli ?? throw new KerIsException("rien_a_ancrer", $"La mer ne menace aucun souvenir de {h.Nom}.");
+        var souvenir = index < 0 ? h.ProchainOubli
+            : index < h.Souvenirs.Count && h.Souvenirs[index].Etat == EtatSouvenir.Present ? h.Souvenirs[index] : null;
+        if (souvenir is null) throw new KerIsException("rien_a_ancrer", $"La mer ne menace plus ce souvenir {Grammaire.De(h.Nom)}.");
         if (Perles == 0) throw new KerIsException("perles", "Il ne reste plus de perle.");
         Payer(s, 1);
         Perles--;
@@ -212,13 +228,17 @@ public sealed partial class Nuit
         return Conclure([new SouvenirAncre(h, souvenir)]);
     }
 
-    /// <summary>Fouiller la grève du lieu : la table pioche une carte de grève, peut-être une carte noyée ou de braise.</summary>
+    /// <summary>
+    /// Fouiller la grève du lieu : on pioche une carte de grève, et l'on gagne le droit de lire un signe sous l'encre.
+    /// Sans la boîte, l'appli tient lieu de carte : le signe se choisit à l'écran.
+    /// </summary>
     public IReadOnlyList<Evenement> Fouiller(int numero)
     {
         Exiger(Phase.Pas);
         var s = SonneurDe(numero);
         var l = LieuDe(s.LieuId);
         Payer(s, 1);
+        LecturesDeSignes++;
         return [new GreveFouillee(s, l)];
     }
 

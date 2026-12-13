@@ -8,17 +8,17 @@ public static class Nuit1
     /// <summary>Le prologue, lu à voix haute au lancement de la campagne (même texte que la planche et le dos de la boîte).</summary>
     public static IReadOnlyList<string> Prologue { get; } =
     [
-        "Il y a mille ans, au bout de la Bretagne, la plus belle ville du monde dormait derrière une digue. Elle s'appelait Kêr-Is. Le roi Gradlon gardait à son cou la clé d'or des écluses, la seule qui retienne la mer.",
-        "Une nuit de tempête, sa fille Ahès lui vola la clé et ouvrit les portes. La mer entra. Kêr-Is disparut sous les vagues, avec ses tours, ses cloches et ses habitants.",
-        "Depuis, chaque nuit de grande marée, la ville remonte un peu. On entend ses cloches sonner sous l'eau. Ses habitants sont toujours là, mais la mer leur prend leurs souvenirs, un à un.",
-        "Vous êtes les Sonneurs, les derniers gardiens des cloches de Kêr-Is. Quelque part dans la mémoire de ces gens se cache le Chant de Kêr-Is, le seul qui fasse reculer la mer. Retrouvez-le avant qu'ils oublient tout.",
-        "Cette nuit, la marée monte. Écoutez.",
+        "Il y a mille ans, au bout de la Bretagne, la plus belle ville du monde dormait derrière une digue. Elle s'appelait Kêr-Is. Le roi Gradlon gardait à son cou la clé d'or des écluses… la seule qui retienne la mer.",
+        "Une nuit de tempête, sa fille Ahès lui vola la clé. Elle ouvrit les portes. Et la mer entra… Kêr-Is disparut sous les vagues, avec ses tours, ses cloches et ses habitants.",
+        "Depuis, chaque nuit de grande marée, la ville remonte. Un peu. On entend ses cloches sonner sous l'eau. Ses habitants sont toujours là… mais la mer leur prend leurs souvenirs, un à un.",
+        "Vous êtes les Sonneurs, les derniers gardiens des cloches de Kêr-Is. Quelque part dans la mémoire de ces gens se cache le Chant de Kêr-Is, le seul qui fasse reculer la mer. Retrouvez-le. Avant qu'ils oublient tout…",
+        "Cette nuit, la marée monte. Écoutez…",
     ];
 
     /// <summary>L'histoire d'ouverture de la nuit 1, racontée juste après le prologue.</summary>
     public const string Ouverture =
-        "Vous voici au clocher de la cathédrale. En bas, Kêr-Is sort de l'eau, ruisselante, et ses habitants rallument leurs lampes comme si de rien n'était. " +
-        "Cinq d'entre eux gardent, sans le savoir, une note du Chant de Kêr-Is. Retrouvez les cinq notes, devinez leur ordre, et sonnez le fragment avant que la marée n'atteigne 8.";
+        "Le clocher de la cathédrale. Minuit. En bas, Kêr-Is sort de l'eau, ruisselante… et ses habitants rallument leurs lampes, comme si de rien n'était. " +
+        "Cinq d'entre eux gardent, sans le savoir, une note du Chant de Kêr-Is. Retrouvez les cinq notes, devinez leur ordre, et sonnez le fragment avant que la marée n'atteigne 8. Avant que…";
 
     public const string LieuDeDepart = "cathedrale";
 
@@ -37,7 +37,10 @@ public static class Nuit1
         new("palais", "Le Palais", 6),
     ];
 
-    /// <summary>Le fragment de cette nuit est Ré Do La Sol Ré : chaque souvenir à note dit où va la sienne.</summary>
+    /// <summary>
+    /// Le fragment de cette nuit est Ré Do La Sol Ré. Quatre souvenirs disent où va leur note ; celui de Maël ne le dit pas :
+    /// sa place se déduit des quatre autres. Si un habitant ment (Bascule « Un habitant a menti »), c'est avec Maël qu'il échange.
+    /// </summary>
     public static IReadOnlyList<Habitant> Habitants() =>
     [
         new("gwen", "Gwen", "lavandière", "port", 1,
@@ -51,7 +54,7 @@ public static class Nuit1
         new("mael", "Maël", "pêcheur", "quai", 0,
         [
             new(0, "Mon bateau s'appelait la Marie-Morgane. Il avait une voile rouge."),
-            new(1, "Sur le quai, on chantait le Chant de Kêr-Is en remontant les filets. Juste avant la dernière note, un Sol, tenu longtemps.", Note.Sol, 4),
+            new(1, "Sur le quai, on chantait le Chant de Kêr-Is en remontant les filets. Je n'en gardais qu'un Sol, tenu longtemps, et je ne savais jamais où il tombait.", Note.Sol, 4),
             new(2, "Morgane, à l'écluse, me laissait passer après l'heure. Elle aime qu'on lui parle de la mer.", lien: "morgane"),
             new(3, "Les poissons ont fui vers le large trois jours avant la tempête."),
             new(4, "J'ai encore du sel sur les mains. Il ne part pas."),
@@ -100,7 +103,7 @@ public static class Nuit1
 
     private const string MerDHuile = "La mer retient son souffle. Rien de plus.";
     private const string Houle = "L'eau monte d'un cran dans les deux lieux les plus bas.";
-    private const string GrandeMaree = "La marée monte de deux crans au lieu d'un.";
+    private const string GrandeMaree = "La marée monte de deux crans, sans dépasser 7, et chaque lieu déjà mouillé prend un cran d'eau.";
     private const string Brume = "Pas de murmures à la prochaine marée.";
     private const string ContreCourant = "L'eau baisse d'un cran dans le lieu le plus inondé.";
     private const string Cloches = "Chaque Sonneur a un souffle de plus à la prochaine marée.";
@@ -109,6 +112,7 @@ public static class Nuit1
 
     /// <summary>
     /// Les trente cartes de ressac, en trois paquets mélangés à part : Calme aux marées 1 à 3, Houle de 4 à 6, Tempête à partir de 7.
+    /// En Calme, la mer ne prend de souvenirs qu'aux habitants dont le lieu a de l'eau ; en Houle et en Tempête, à tous.
     /// La Tempête a les cartes les plus fortes, dans les deux sens.
     /// </summary>
     public static IReadOnlyList<CarteRessac> Ressacs() =>
@@ -147,26 +151,29 @@ public static class Nuit1
         new(TypeRessac.RefluxDeTempete, "Reflux de tempête", RefluxDeTempete, PaquetRessac.Tempete),
     ];
 
-    /// <summary>Les mensonges possibles : à la Bascule « Un habitant a menti », deux notes échangent leur place dans le fragment.</summary>
+    /// <summary>
+    /// Les mensonges possibles. Le vrai ordre est fixé dès le début de la nuit : le menteur et Maël ont échangé leur place,
+    /// le souvenir du menteur dit faux, et la Bascule révèle le démenti. Maël ne dit pas où tombe son Sol : il n'a donc jamais tort.
+    /// </summary>
     public static IReadOnlyList<Mensonge> Mensonges { get; } =
     [
         new("gwen", "mael",
-            "Gwen a menti pour garder le chant de sa mère : son Do n'est pas la deuxième note, c'est la quatrième. Le Sol de Maël passe en deuxième."),
-        new("azilis", "gwen",
-            "Azilis a menti : sa grand-mère chantait le La en deuxième, juste après le premier Ré, pas au milieu. Le Do de Gwen glisse au milieu."),
+            "Gwen a menti pour garder le chant de sa mère : son Do n'est pas la deuxième note, c'est la quatrième. Le Sol de Maël vient juste après le premier Ré."),
+        new("azilis", "mael",
+            "Azilis a menti : le La de sa grand-mère n'est pas au milieu, il vient juste avant le dernier Ré. Le Sol de Maël prend le milieu."),
     ];
 
-    /// <summary>Les trois retournements possibles de la nuit 1. Celui de la nuit est tiré au début, et dévoilé à la première marée 5.</summary>
+    /// <summary>Les trois retournements possibles de la nuit 1. Celui de la nuit est tiré au début, et dévoilé au troisième Ressac (ou à la première marée 5).</summary>
     public static Bascule Bascule(TypeBascule type, Mensonge? mensonge = null) => type switch
     {
         TypeBascule.Menteur => new(type, "Un habitant a menti", (mensonge ?? Mensonges[0]).Texte,
-            "Quelqu'un, à Kêr-Is, ment sur la place de sa note. À la marée 5, on saura qui."),
+            "Quelqu'un, à Kêr-Is, ment sur la place de sa note. À la Bascule, on saura qui… si vous ne l'avez pas deviné avant."),
         TypeBascule.AhesPassee => new(type, "Ahès est passée",
-            "Une silhouette en robe violette a traversé la ville. Deux souvenirs ancrés ont perdu leur perle, et chaque habitant se méfie un peu plus.",
-            "Ahès rôde dans la ville. À la marée 5, ce que vous avez ancré pourrait ne pas tenir."),
+            "Une silhouette en robe violette a traversé la ville… Deux souvenirs ancrés ont perdu leur perle, et chaque habitant se méfie un peu plus.",
+            "Ahès rôde dans la ville. À la Bascule, ce que vous avez ancré pourrait ne pas tenir."),
         _ => new(TypeBascule.BasseMer, "La mer se retire",
-            "D'un coup, la mer recule de deux crans et découvre les rues les plus basses. Profitez-en : elle reviendra.",
-            "À la marée 5, la mer reculera d'un coup. Gardez des souffles pour en profiter."),
+            "D'un coup, la mer recule de deux crans et découvre les rues les plus basses. Profitez-en. Elle reviendra…",
+            "À la Bascule, la mer reculera d'un coup. Gardez des souffles pour en profiter."),
     };
 
     /// <summary>Les vœux secrets : un par joueur, tirés au début de la nuit.</summary>
@@ -176,11 +183,11 @@ public static class Nuit1
         new("deux_ancres", "Que la table ancre au moins deux souvenirs cette nuit."),
         new("appel", "Faire sonner l'Appel."),
         new("reflux", "Faire sonner le Reflux."),
-        new("cinq_avant_6", "Réunir les cinq notes avant la marée 6."),
+        new("cinq_avant_bascule", "Réunir les cinq notes avant la Bascule."),
         new("roi", "Obtenir un souvenir du roi Gradlon."),
         new("cloche", "Faire tinter une cloche aux dés."),
         new("morgane_cle", "Faire raconter à Morgane la nuit de la clé d'or."),
-        new("victoire_tot", "Gagner la nuit avant la marée 7."),
+        new("victoire_tot", "Gagner la nuit sans que la marée dépasse 5."),
         new("au_sec", "Gagner sans qu'aucun lieu ne soit englouti."),
     ];
 

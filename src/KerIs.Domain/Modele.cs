@@ -152,7 +152,10 @@ public static class Chants
     public static IReadOnlyList<Chant> Graves { get; } = [Reflux, Appel, Eveil];
 }
 
-/// <summary>Les noms de lieux dans une phrase : « au Port », « à la Cathédrale », « des Tanneurs », « le Marché ».</summary>
+/// <summary>
+/// Les noms de lieux et d'habitants dans une phrase : « au Port », « à la Cathédrale », « des Tanneurs », « le Marché »,
+/// « au roi Gradlon », « de frère Guénolé ». En début de phrase, on garde le nom tel quel.
+/// </summary>
 public static class Grammaire
 {
     /// <summary>« à » contracté avec l'article du lieu : au Port, aux Tanneurs, à la Cathédrale.</summary>
@@ -169,5 +172,6 @@ public static class Grammaire
         : lieu.StartsWith("Les ", StringComparison.Ordinal) ? les + lieu[4..]
         : lieu.StartsWith("La ", StringComparison.Ordinal) ? la + lieu[3..]
         : lieu.StartsWith("L'", StringComparison.Ordinal) ? l + lieu[2..]
+        : lieu.StartsWith("Frère ", StringComparison.Ordinal) ? autre + "frère " + lieu[6..]
         : autre + lieu;
 }

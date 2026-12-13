@@ -11,9 +11,11 @@ public class NuitTests
 {
     private const int Perle = 0, Cloche = 2, Ecume = 3, Vague = 5;
 
+    /// <summary>Ouvre une nuit dont la Bascule est « Ahès est passée » : le fragment reste Ré Do La Sol Ré.</summary>
     private static (Nuit Nuit, HasardScripte Hasard) Ouvrir(int joueurs = 3, bool garderMurmures = false)
     {
         var hasard = new HasardScripte();
+        hasard.File.Enqueue((int)TypeBascule.AhesPassee);
         var nuit = new Nuit(Enumerable.Range(1, joueurs).Select(i => $"S{i}").ToList(), hasard);
         nuit.Commencer();
         while (nuit.Phase == Phase.Murmures) nuit.RecevoirMurmure(garderMurmures);
@@ -30,7 +32,7 @@ public class NuitTests
     private static KerIsException Refus(Action action) => Assert.Throws<KerIsException>(action);
 
     [Theory]
-    [InlineData(1, 5)]
+    [InlineData(1, 6)]
     [InlineData(2, 4)]
     [InlineData(3, 3)]
     [InlineData(4, 3)]
@@ -131,27 +133,50 @@ public class NuitTests
     public void Convaincre_livre_le_souvenir_le_plus_ancien_pour_chaque_perle_ou_cloche()
     {
         var (nuit, hasard) = Ouvrir();
+        var cloches = nuit.Cloches;
         nuit.Marcher(1, "quai");
         hasard.File.Enqueue(Perle);
         hasard.File.Enqueue(Cloche);
 
-        var ev = nuit.Convaincre(1, "mael");
+        var ev = nuit.Convaincre(1, "mael"); // méfiance 0 : 1 succès suffit, le second en donne un de plus
 
         Assert.Equal([FaceDe.Perle, FaceDe.Cloche], Assert.IsType<DesLances>(ev[0]).Faces);
         var mael = nuit.HabitantDe("mael");
         Assert.Equal(EtatSouvenir.Livre, mael.Souvenirs[0].Etat);
         Assert.Equal(EtatSouvenir.Livre, mael.Souvenirs[1].Etat);
         Assert.Equal(Note.Sol, nuit.NotesRetrouvees.Single().Souvenir.Note);
-        Assert.Equal(1, nuit.Cloches);
+        Assert.Equal(cloches + 1, nuit.Cloches);
         Assert.Equal(0, nuit.SonneurDe(1).Souffles);
     }
 
     [Fact]
-    public void Les_liens_connus_ajoutent_des_des_et_la_mefiance_en_retire()
+    public void Convaincre_demande_autant_de_succes_que_la_mefiance()
+    {
+        var (nuit, hasard) = Ouvrir(); // tous à la cathédrale : Guénolé, méfiance 2
+        var guenole = nuit.HabitantDe("guenole");
+        Assert.Equal(2, nuit.DesPour(guenole));
+        Assert.Equal(2, Nuit.SuccesRequis(guenole));
+
+        hasard.File.Enqueue(Perle);
+        hasard.File.Enqueue(Ecume);
+        nuit.Convaincre(1, "guenole");
+        Assert.Equal(5, guenole.Restants); // un seul succès : il ne dit rien
+
+        hasard.File.Enqueue(Perle);
+        hasard.File.Enqueue(Cloche);
+        nuit.Convaincre(2, "guenole");
+        Assert.Equal(EtatSouvenir.Livre, guenole.Souvenirs[0].Etat); // deux succès : il confie le plus ancien
+        Assert.Equal(4, guenole.Restants);
+        Assert.Equal(2, guenole.Mefiance);
+    }
+
+    [Fact]
+    public void Les_liens_connus_ajoutent_des_des_et_la_mefiance_fixe_les_succes_requis()
     {
         var (nuit, _) = Ouvrir();
         var morgane = nuit.HabitantDe("morgane");
-        Assert.Equal(1, nuit.DesPour(morgane)); // 2 - méfiance 1
+        Assert.Equal(2, nuit.DesPour(morgane));
+        Assert.Equal(1, Nuit.SuccesRequis(morgane)); // méfiance 1
 
         nuit.Marcher(1, "quai");
         nuit.Parler(1, "mael"); // méfiance 0 : livre le plus récent (4)
@@ -160,7 +185,7 @@ public class NuitTests
         nuit.Parler(2, "mael"); // puis 2, qui parle de Morgane
 
         Assert.Equal(1, nuit.LiensConnus(morgane));
-        Assert.Equal(2, nuit.DesPour(morgane));
+        Assert.Equal(3, nuit.DesPour(morgane));
     }
 
     [Fact]
@@ -180,7 +205,7 @@ public class NuitTests
     [Fact]
     public void Un_lieu_englouti_fait_fuir_habitants_et_sonneurs_vers_le_lieu_le_plus_proche_au_dessus()
     {
-        var (nuit, hasard) = Ouvrir(joueurs: 1); // 5 souffles
+        var (nuit, hasard) = Ouvrir(joueurs: 1); // 6 souffles
         nuit.LieuDe("port").Eau = 2;
         nuit.Marcher(1, "port");
         hasard.File.Enqueue(Vague);
@@ -194,21 +219,35 @@ public class NuitTests
     }
 
     [Fact]
-    public void Ancrer_coute_une_perle_et_protege_le_prochain_souvenir_menace()
+    public void Ancrer_coute_une_perle_et_protege_le_souvenir_choisi_pendant_que_la_mer_prend_les_autres()
     {
         var (nuit, _) = Ouvrir();
+        nuit.LieuDe("cathedrale").Eau = 1; // pour que la mer prenne aussi à Guénolé dès le Calme
         var guenole = nuit.HabitantDe("guenole");
 
-        nuit.Ancrer(1, "guenole");
+        nuit.Ancrer(1, "guenole", 3); // son quatrième souvenir garde le premier Ré
         Assert.Equal(Nuit.PerlesAuDepart - 1, nuit.Perles);
-        Assert.Equal(EtatSouvenir.Ancre, guenole.Souvenirs[0].Etat);
+        Assert.Equal(EtatSouvenir.Ancre, guenole.Souvenirs[3].Etat);
+        Assert.Equal("rien_a_ancrer", Refus(() => nuit.Ancrer(2, "guenole", 3)).Code);
 
         Ressac(nuit);
+        Ressac(nuit); // avant la Bascule (« Ahès est passée » ferait lâcher la perle)
 
-        Assert.Equal(EtatSouvenir.Ancre, guenole.Souvenirs[0].Etat);
-        Assert.Equal(EtatSouvenir.Oublie, guenole.Souvenirs[1].Etat);
-        Assert.Equal(EtatSouvenir.Oublie, nuit.HabitantDe("gwen").Souvenirs[0].Etat);
-        Assert.Equal(2, nuit.Maree);
+        Assert.Equal(EtatSouvenir.Ancre, guenole.Souvenirs[3].Etat);
+        Assert.All(new[] { 0, 1 }, i => Assert.Equal(EtatSouvenir.Oublie, guenole.Souvenirs[i].Etat));
+        Assert.Equal(guenole.Souvenirs[2], guenole.ProchainOubli); // la mer saute le souvenir ancré
+    }
+
+    [Fact]
+    public void En_calme_la_mer_ne_prend_qu_aux_habitants_des_lieux_mouilles()
+    {
+        var (nuit, _) = Ouvrir();
+        nuit.SonnerLeGlas();
+        nuit.PoserSurLeRessac(Nuit1.Ressacs().First(c => c.Type == TypeRessac.Calme));
+
+        var ev = nuit.LaisserMonterLaMaree();
+
+        Assert.Equal(["gwen", "morgane"], ev.OfType<SouvenirOublie>().Select(o => o.Habitant.Id).Order());
     }
 
     [Fact]
@@ -222,7 +261,7 @@ public class NuitTests
         var ev = nuit.LaisserMonterLaMaree();
 
         Assert.Equal(carte, Assert.IsType<MareeMonte>(ev[0]).Carte);
-        Assert.Equal(7, ev.OfType<SouvenirOublie>().Count());
+        Assert.Equal(2, ev.OfType<SouvenirOublie>().Count()); // en Calme : le Port et la Grande Écluse seulement
         Assert.Equal(Phase.Murmures, nuit.Phase);
         Assert.All(nuit.Sonneurs, s => Assert.Equal(3, s.Souffles));
     }
@@ -241,35 +280,37 @@ public class NuitTests
     [Fact]
     public void Une_fausse_note_fait_monter_la_maree_et_efface_la_suite()
     {
-        var (nuit, _) = Ouvrir();
+        var (nuit, _) = Ouvrir(garderMurmures: true); // 4 souffles chacun, aucun jeton cloche
         nuit.SonnerLeGlas();
-        Assert.Equal(9, nuit.SoufflesGardes);
+        Assert.Equal(12, nuit.SoufflesGardes);
 
         var ev = nuit.JouerNote(Note.Mi);
 
         Assert.Contains(ev, e => e is FausseNote);
         Assert.Equal(2, nuit.Maree);
         Assert.Empty(nuit.Suite);
-        Assert.Equal(8, nuit.SoufflesGardes);
+        Assert.Equal(11, nuit.SoufflesGardes);
     }
 
     [Fact]
     public void La_note_de_naissance_est_offerte_une_fois_par_glas_et_le_reflux_baisse_la_maree_une_seule_fois()
     {
-        var (nuit, _) = Ouvrir(joueurs: 1); // note de naissance : Ré
-        Ressac(nuit);
+        var (nuit, _) = Ouvrir(joueurs: 1, garderMurmures: true); // note de naissance : Ré
+        nuit.SonnerLeGlas();
+        nuit.LaisserMonterLaMaree();
+        nuit.RecevoirMurmure(garder: true);
         Assert.Equal(2, nuit.Maree);
         nuit.SonnerLeGlas();
 
         Assert.StartsWith("offerte", Assert.IsType<NoteJouee>(nuit.JouerNote(Note.Re)[0]).Paiement);
-        Assert.Equal(5, nuit.SoufflesGardes);
+        Assert.Equal(7, nuit.SoufflesGardes);
         nuit.JouerNote(Note.Fa);
         var ev = nuit.JouerNote(Note.La);
 
         Assert.Contains(ev, e => e is ChantJoue { Chant.Id: "reflux" });
         Assert.Equal(1, nuit.Maree);
         Assert.True(nuit.RefluxChante);
-        Assert.Equal(3, nuit.SoufflesGardes);
+        Assert.Equal(5, nuit.SoufflesGardes);
 
         // Le reflux est usé : un Ré ne mène plus à aucun chant connu.
         Assert.Contains(nuit.JouerNote(Note.Re), e => e is FausseNote);
@@ -278,12 +319,8 @@ public class NuitTests
     [Fact]
     public void Sans_jeton_ni_souffle_garde_la_note_est_refusee()
     {
-        var (nuit, _) = Ouvrir(joueurs: 1);
-        nuit.Marcher(1, "palais");
-        nuit.Marcher(1, "marche");
-        nuit.Marcher(1, "tanneurs");
-        nuit.Marcher(1, "quai");
-        nuit.Marcher(1, "palais");
+        var (nuit, _) = Ouvrir(joueurs: 1, garderMurmures: true);
+        for (var i = 0; nuit.SonneurDe(1).Souffles > 0; i++) nuit.Marcher(1, i % 2 == 0 ? "palais" : "marche");
         nuit.SonnerLeGlas();
 
         Assert.Equal("plus_de_souffle", Refus(() => nuit.JouerNote(Note.Mi)).Code);
@@ -309,6 +346,7 @@ public class NuitTests
     public void L_eveil_rend_d_abord_un_souvenir_qui_portait_une_note()
     {
         var (nuit, _) = Ouvrir(joueurs: 1);
+        nuit.LieuDe("quai").Eau = 1; // en Calme, la mer ne prend qu'aux lieux mouillés
         Ressac(nuit);
         Ressac(nuit); // le Sol de Maël (2e souvenir) est perdu
         var sol = nuit.HabitantDe("mael").Souvenirs[1];
