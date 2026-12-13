@@ -78,6 +78,7 @@ public class SalleTests
     {
         var table = new TableViewModel(new NuitService(new FabriqueConteur()), new VoixEspion(), new MemoireVive()) { Graine = graine };
         table.ChoisirNombre(joueurs);
+        table.ChoisirNuit(Nuit.NuitDesSurprises); // toutes les règles, vœux compris
         var reseau = new ReseauMemoire();
         var salle = new SalleHote(table, reseau.Canal()) { Battement = null, Regroupement = TimeSpan.Zero };
         await salle.OuvrirAsync(code: Code);

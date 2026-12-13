@@ -1,6 +1,7 @@
 namespace KerIs.Domain;
 
-public enum Phase { Preparation, Murmures, Pas, Glas, Gagnee, Perdue }
+/// <summary>Les temps de la nuit. Le dernier mot arrive au ressac, avant l'oubli : la table a quelques secondes pour répondre.</summary>
+public enum Phase { Preparation, Murmures, Pas, Glas, DernierMot, Gagnee, Perdue }
 
 /// <summary>Une entrée du carnet : un souvenir confié aux Sonneurs, que tout le monde peut relire.</summary>
 public sealed record EntreeCarnet(Habitant Habitant, Souvenir Souvenir);
@@ -32,12 +33,20 @@ public sealed partial class Nuit
     private int _bonusSouffles;
     private bool _brume;
     private int _nbRessacs;
+    private bool _chanteuseAChante;
 
-    public Nuit(IReadOnlyList<string> noms, IHasard hasard)
+    /// <summary>La nuit de campagne à partir de laquelle toutes les surprises sont là (vœux, Bascule, Dernier Glas).</summary>
+    public const int NuitDesSurprises = 3;
+
+    /// <param name="nuitDeLaCampagne">
+    /// 1 : nuit de découverte, sans vœux, sans Bascule ni Dernier Glas. 2 : les vœux arrivent. 3 et après : toutes les règles.
+    /// </param>
+    public Nuit(IReadOnlyList<string> noms, IHasard hasard, int nuitDeLaCampagne = NuitDesSurprises)
     {
         if (noms.Count is < 1 or > JoueursMax)
             throw new KerIsException("joueurs", $"Il faut de 1 à {JoueursMax} joueurs.");
         _hasard = hasard;
+        NuitDeLaCampagne = Math.Max(1, nuitDeLaCampagne);
         Lieux = Nuit1.Lieux();
         Habitants = Nuit1.Habitants();
 
@@ -50,6 +59,8 @@ public sealed partial class Nuit
 
         // Tout ce que la nuit cache est tiré dès le début : la Bascule, les vœux, les paquets du ressac.
         var type = (TypeBascule)_hasard.Tirer(3);
+        // Sans Bascule, personne ne ment : un mensonge jamais démenti tromperait la table pour de bon.
+        if (!AvecBascule && type == TypeBascule.Menteur) type = TypeBascule.BasseMer;
         _mensonge = type == TypeBascule.Menteur ? Nuit1.Mensonges[_hasard.Tirer(Nuit1.Mensonges.Count)] : null;
         if (_mensonge is not null) PoserLeVraiOrdre(_mensonge);
         Bascule = Nuit1.Bascule(type, _mensonge);
@@ -58,7 +69,29 @@ public sealed partial class Nuit
         foreach (var paquet in Enum.GetValues<PaquetRessac>()) Remplir(paquet);
         _decalageSignes = Signes.Tous.ToDictionary(s => s, _ => _hasard.Tirer(97));
         Fragment = FragmentActuel();
+
+        // Les dons se tirent en dernier : un par Sonneur, jamais deux fois le même.
+        var dons = Melanger(Dons.Tous).ToList();
+        for (var k = 0; k < Sonneurs.Count; k++) Sonneurs[k].Don = dons[k % dons.Count];
     }
+
+    /// <summary>Le numéro de la nuit dans la campagne : les surprises arrivent une à une sur les trois premières.</summary>
+    public int NuitDeLaCampagne { get; }
+
+    /// <summary>Les vœux secrets arrivent à la deuxième nuit.</summary>
+    public bool AvecVoeux => NuitDeLaCampagne >= 2;
+
+    /// <summary>La Bascule arrive à la troisième nuit.</summary>
+    public bool AvecBascule => NuitDeLaCampagne >= NuitDesSurprises;
+
+    /// <summary>Le Dernier Glas arrive avec la Bascule, à la troisième nuit.</summary>
+    public bool AvecDernierGlas => NuitDeLaCampagne >= NuitDesSurprises;
+
+    /// <summary>Le Sonneur qui a ce don cette nuit, s'il y en a un.</summary>
+    public Sonneur? SonneurAuDon(Don don) => Sonneurs.FirstOrDefault(s => s.Don == don);
+
+    /// <summary>Ce que voit le Veilleur : la prochaine carte de ressac, si la marée ne change pas de paquet d'ici là.</summary>
+    public CarteRessac? VisionDuVeilleur(Sonneur s) => s.Don == Don.Veilleur && !Finie ? ProchainRessac : null;
 
     public int Maree { get; private set; }
 
@@ -202,6 +235,12 @@ public sealed partial class Nuit
         var fausse = _suite.ToList();
         _suite.Clear();
         ev.Add(new FausseNote(note, fausse));
+        if (!_chanteuseAChante && SonneurAuDon(Don.Chanteuse) is { } chanteuse)
+        {
+            _chanteuseAChante = true;
+            ev.Add(new FausseNoteRetenue(chanteuse));
+            return Conclure(ev);
+        }
         ev.AddRange(MonterMaree(CauseMaree.FausseNote));
         return Conclure(ev);
     }
@@ -213,6 +252,8 @@ public sealed partial class Nuit
     public IReadOnlyList<Evenement> TenterLeDernierGlas(IReadOnlyList<Note> notes)
     {
         Exiger(Phase.Glas);
+        if (!AvecDernierGlas)
+            throw new KerIsException("pas_cette_nuit", $"Le Dernier Glas arrive à la nuit {NuitDesSurprises} de la campagne.");
         if (Maree < MareeDuDernierGlas)
             throw new KerIsException("trop_tot", $"Le Dernier Glas ne se tente qu'à partir de la marée {MareeDuDernierGlas}.");
         if (notes.Count != Fragment.Notes.Count)
@@ -235,7 +276,7 @@ public sealed partial class Nuit
         return Conclure(ev);
     }
 
-    public bool DernierGlasPossible => Phase == Phase.Glas && Maree >= MareeDuDernierGlas;
+    public bool DernierGlasPossible => AvecDernierGlas && Phase == Phase.Glas && Maree >= MareeDuDernierGlas;
 
     // ------------------------------------------------------------------ Mécanique interne
 
@@ -319,7 +360,7 @@ public sealed partial class Nuit
             return [new MareeMonte(Maree, cause, carte), new NuitPerdue(Maree)];
         }
         var ev = new List<Evenement> { new MareeMonte(Maree, cause, carte) };
-        if (!BasculeFaite && Maree >= MareeDeLaBascule) ev.AddRange(Basculer());
+        if (AvecBascule && !BasculeFaite && Maree >= MareeDeLaBascule) ev.AddRange(Basculer());
         return ev;
     }
 
@@ -403,6 +444,7 @@ public sealed partial class Nuit
             Phase.Murmures => "Finissez d'abord les murmures.",
             Phase.Pas => "Les Sonneurs choisissent leurs pas : dévoilez-les pour passer au glas.",
             Phase.Glas => "Le glas sonne : jouez vos notes ou laissez monter la marée.",
+            Phase.DernierMot => "Un habitant dit son dernier mot : sauvez-le d'une perle ou laissez-le partir.",
             _ => "Ce n'est pas le moment.",
         });
     }

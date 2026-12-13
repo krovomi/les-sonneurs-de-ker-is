@@ -33,7 +33,7 @@ public class ConteurTests
 {
     private static Nuit NuitOuverte()
     {
-        var nuit = new Nuit(["Anne"], new HasardScripte());
+        var nuit = new Nuit(["Anne"], new HasardScripte()).Neutre();
         nuit.Commencer();
         return nuit;
     }

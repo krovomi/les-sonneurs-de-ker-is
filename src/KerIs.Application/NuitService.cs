@@ -21,9 +21,10 @@ public sealed class NuitService(IFabriqueConteur fabrique)
     /// <summary>Tout le récit de la nuit, du plus ancien au plus récent.</summary>
     public IReadOnlyList<LigneDeRecit> Recit => _recit;
 
-    public Task<IReadOnlyList<LigneDeRecit>> CommencerAsync(IReadOnlyList<string> noms, int graine, ReglagesConteur? reglages = null, CancellationToken ct = default)
+    public Task<IReadOnlyList<LigneDeRecit>> CommencerAsync(IReadOnlyList<string> noms, int graine, ReglagesConteur? reglages = null,
+        int nuitDeLaCampagne = Nuit.NuitDesSurprises, CancellationToken ct = default)
     {
-        var nuit = new Nuit(noms, new HasardGraine(graine));
+        var nuit = new Nuit(noms, new HasardGraine(graine), nuitDeLaCampagne);
         _conteur = fabrique.Creer(reglages);
         _recit.Clear();
         Nuit = nuit;
@@ -38,6 +39,7 @@ public sealed class NuitService(IFabriqueConteur fabrique)
     public Task<IReadOnlyList<LigneDeRecit>> SonnerLeGlasAsync(CancellationToken ct = default) => Jouer(n => n.SonnerLeGlas(), ct);
     public Task<IReadOnlyList<LigneDeRecit>> JouerNoteAsync(Note note, CancellationToken ct = default) => Jouer(n => n.JouerNote(note), ct);
     public Task<IReadOnlyList<LigneDeRecit>> LaisserMonterLaMareeAsync(CancellationToken ct = default) => Jouer(n => n.LaisserMonterLaMaree(), ct);
+    public Task<IReadOnlyList<LigneDeRecit>> RepondreAuDernierMotAsync(bool sauver, CancellationToken ct = default) => Jouer(n => n.RepondreAuDernierMot(sauver), ct);
     public Task<IReadOnlyList<LigneDeRecit>> FouillerAsync(int sonneur, CancellationToken ct = default) => Jouer(n => n.Fouiller(sonneur), ct);
     public Task<IReadOnlyList<LigneDeRecit>> EcouterAsync(int sonneur, string habitant, CancellationToken ct = default) => Jouer(n => n.Ecouter(sonneur, habitant), ct);
 
@@ -79,7 +81,7 @@ public sealed class NuitService(IFabriqueConteur fabrique)
     {
         var ton = evenements.Any(e => e is NuitGagnee) ? TonRecit.Victoire
             : evenements.Any(e => e is NuitPerdue) ? TonRecit.Defaite
-            : evenements.Any(e => e is FausseNote or LieuEnglouti or BasculeRevelee or MareeMonte { Cause: not CauseMaree.Ressac }) ? TonRecit.Alerte
+            : evenements.Any(e => e is DernierMot or FausseNote or LieuEnglouti or BasculeRevelee or MareeMonte { Cause: not CauseMaree.Ressac }) ? TonRecit.Alerte
             : TonRecit.Conteur;
         var lignes = new List<LigneDeRecit>();
         var recit = await _conteur!.RaconterAsync(evenements, Nuit!, ct);
@@ -93,6 +95,8 @@ public sealed class NuitService(IFabriqueConteur fabrique)
                 _ => (null, null),
             };
             if (h is not null) lignes.Add(new LigneDeRecit($"{h.Nom} : « {s!.Texte} »", TonRecit.Souvenir));
+            // Le dernier mot : seulement le début du souvenir, mot pour mot, que l'IA ne doit jamais réécrire.
+            if (e is DernierMot d) lignes.Add(new LigneDeRecit($"{d.Habitant.Nom}, une dernière fois : « {d.Extrait} »", TonRecit.Souvenir));
         }
         _recit.AddRange(lignes);
         return lignes;

@@ -16,7 +16,7 @@ public class NuitTests
     {
         var hasard = new HasardScripte();
         hasard.File.Enqueue((int)TypeBascule.AhesPassee);
-        var nuit = new Nuit(Enumerable.Range(1, joueurs).Select(i => $"S{i}").ToList(), hasard);
+        var nuit = new Nuit(Enumerable.Range(1, joueurs).Select(i => $"S{i}").ToList(), hasard).Neutre();
         nuit.Commencer();
         while (nuit.Phase == Phase.Murmures) nuit.RecevoirMurmure(garderMurmures);
         return (nuit, hasard);
@@ -39,7 +39,7 @@ public class NuitTests
     [InlineData(5, 2)]
     public void Commencer_ouvre_la_maree_1_avec_les_souffles_selon_le_nombre_de_joueurs(int joueurs, int souffles)
     {
-        var nuit = new Nuit(Enumerable.Repeat("", joueurs).ToList(), new HasardScripte());
+        var nuit = new Nuit(Enumerable.Repeat("", joueurs).ToList(), new HasardScripte()).Neutre();
 
         var ev = nuit.Commencer();
 
@@ -71,7 +71,7 @@ public class NuitTests
     [Fact]
     public void Les_murmures_passent_de_main_en_main_puis_les_pas_commencent()
     {
-        var nuit = new Nuit(["Anne", "Brieuc", "Cléo"], new HasardScripte());
+        var nuit = new Nuit(["Anne", "Brieuc", "Cléo"], new HasardScripte()).Neutre();
         nuit.Commencer();
 
         Assert.Equal("Anne", nuit.SonneurDuMurmure!.Nom);
@@ -426,5 +426,16 @@ public class GrammaireTests
         Assert.Equal(a, KerIs.Domain.Grammaire.A(lieu));
         Assert.Equal(de, KerIs.Domain.Grammaire.De(lieu));
         Assert.Equal(dans, KerIs.Domain.Grammaire.Dans(lieu));
+    }
+}
+
+/// <summary>Pour tester une règle à part : des Sonneurs au don sans effet sur le jeu (le Veilleur ne fait que voir), et pas de dernier mot au ressac.</summary>
+internal static class NuitDeTest
+{
+    public static Nuit Neutre(this Nuit nuit)
+    {
+        foreach (var s in nuit.Sonneurs) s.Don = Don.Veilleur;
+        nuit.DernierMotEnJeu = false;
+        return nuit;
     }
 }

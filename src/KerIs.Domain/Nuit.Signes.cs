@@ -44,7 +44,7 @@ public sealed partial class Nuit
     private List<string> SecretsPossibles()
     {
         var faits = new List<string>();
-        if (!BasculeFaite) faits.Add(Bascule.Indice);
+        if (AvecBascule && !BasculeFaite) faits.Add(Bascule.Indice);
         faits.AddRange(Habitants.SelectMany(h => h.Souvenirs.Where(s => s.Rang is not null && s.Disponible && s.Etat != EtatSouvenir.Livre)
             .Select(s => $"La note que garde {Grammaire.Dans(h.Nom)} est la {OrdinalFeminin(s.Rang!.Value)} du fragment.")));
         faits.AddRange(IndicesDeNotes());

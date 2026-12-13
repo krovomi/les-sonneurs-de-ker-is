@@ -45,7 +45,8 @@ public sealed record LieuVue(string Id, string Nom, int Eau, bool Englouti, bool
 
 /// <summary>Le choix secret d'un Sonneur, tel que son téléphone le montre.</summary>
 public sealed record PasVue(int Sonneur, string NomSonneur, bool Duo, string Roles, int Souffles, int Restants, bool Valide,
-    string Depart, string Arrivee, IReadOnlyList<LieuVue> Lieux, IReadOnlyList<PasPrevu> Plan, bool PeutFouiller);
+    string Depart, string Arrivee, IReadOnlyList<LieuVue> Lieux, IReadOnlyList<PasPrevu> Plan, bool PeutFouiller,
+    string Don = "", string? Vision = null, bool MarcheOfferte = false);
 
 /// <summary>Où en est chaque Sonneur pendant le Pas : on voit qui a validé, jamais ce qu'il a prévu.</summary>
 public sealed record ChoixVue(string Sonneur, bool Valide, bool SurTelephone);

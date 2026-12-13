@@ -24,6 +24,10 @@
                 </button>
             }
         </div>
+        @if (n.SonneurAuDon(Don.Chanteuse) is { } chanteuse)
+        {
+            <p class="don">@chanteuse.Nom, la Chanteuse, rattrape une fausse note une fois par nuit.</p>
+        }
         <p class="aide">Une note offerte ne coûte rien. Sinon, elle coûte un jeton cloche, puis un souffle gardé. Une suite qui ne mène à aucun chant est une fausse note : la marée monte.</p>
         <p class="suite" aria-live="polite">@(Vm.Suite == "" ? "Aucune note en cours." : $"Notes en cours : {Vm.Suite}")</p>
 

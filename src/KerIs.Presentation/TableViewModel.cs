@@ -5,7 +5,7 @@ using KerIs.Presentation.Salle;
 namespace KerIs.Presentation;
 
 /// <summary>Les écrans de la nuit, dans l'ordre où la table les traverse.</summary>
-public enum Ecran { Accueil, Prologue, Voeux, Murmure, PasPassage, PasChoix, Devoilement, Glas, Fin }
+public enum Ecran { Accueil, Prologue, Voeux, Murmure, PasPassage, PasChoix, Devoilement, Glas, DernierMot, Fin }
 
 /// <summary>Ce qui peut s'ouvrir par-dessus l'écran : le récit, le carnet, les signes, les règles.</summary>
 public enum Panneau { Aucun, Recit, Carnet, Signes, Regles, Appareils }
@@ -40,7 +40,10 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
     /// <summary>La durée du sablier pour cette nuit.</summary>
     public int DureeDuSablier => SablierPour(Nuit?.Sonneurs.Count ?? 1);
     public const string CleUrl = "keris.ia.url", CleModele = "keris.ia.modele", CleCle = "keris.ia.cle";
-    public const string CleVoix = "keris.voix", CleNoms = "keris.noms", CleNombre = "keris.joueurs";
+    public const string CleVoix = "keris.voix", CleNoms = "keris.noms", CleNombre = "keris.joueurs", CleNuit = "keris.nuit";
+
+    /// <summary>Le temps qu'a la table pour sauver un dernier mot.</summary>
+    public const int SecondesDuDernierMot = 10;
 
     private readonly string[] _noms = Enumerable.Repeat("", Nuit.JoueursMax).ToArray();
     private readonly Note?[] _dernierGlas = new Note?[5];
@@ -61,6 +64,23 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
     // ------------------------------------------------------------------ Accueil
 
     public int NombreDeJoueurs { get; private set; } = 4;
+
+    /// <summary>La nuit de la campagne : 1 pour découvrir, 2 avec les vœux, 3 et après avec toutes les règles.</summary>
+    public int NuitDeLaCampagne { get; private set; } = 1;
+
+    public void ChoisirNuit(int nuit)
+    {
+        NuitDeLaCampagne = Math.Clamp(nuit, 1, Nuit.NuitDesSurprises);
+        Notifier();
+    }
+
+    /// <summary>Ce qu'apporte la nuit choisie, en une phrase.</summary>
+    public string ReglesDeLaNuit => NuitDeLaCampagne switch
+    {
+        1 => "Première nuit : le cœur du jeu seulement. Les vœux arrivent à la deuxième nuit, la Bascule et le Dernier Glas à la troisième.",
+        2 => "Deuxième nuit : chacun reçoit un vœu secret. La Bascule et le Dernier Glas arrivent à la troisième nuit.",
+        _ => "Troisième nuit et après : toutes les règles, avec les vœux, la Bascule et le Dernier Glas.",
+    };
     public IReadOnlyList<string> Noms => _noms[..NombreDeJoueurs];
     public bool AfficherIa { get; private set; }
     public string IaUrl { get; set; } = "";
@@ -94,6 +114,7 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
         IaCle = await memoire.LireAsync(CleCle) ?? "";
         VoixActive = await memoire.LireAsync(CleVoix) != "non";
         if (int.TryParse(await memoire.LireAsync(CleNombre), out var nombre)) NombreDeJoueurs = Math.Clamp(nombre, 1, Nuit.JoueursMax);
+        if (int.TryParse(await memoire.LireAsync(CleNuit), out var nuit)) NuitDeLaCampagne = Math.Clamp(nuit, 1, Nuit.NuitDesSurprises);
         var noms = (await memoire.LireAsync(CleNoms) ?? "").Split('|');
         for (var i = 0; i < Math.Min(noms.Length, _noms.Length); i++) _noms[i] = noms[i];
         Notifier();
@@ -154,7 +175,8 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
     } : "";
 
     public string TexteBascule => Nuit is { } n
-        ? n.BasculeFaite ? $"Bascule : {n.Bascule.Titre}" : "La Bascule viendra au troisième Ressac, ou avant si la marée atteint 5"
+        ? !n.AvecBascule ? "Pas de Bascule avant la troisième nuit"
+        : n.BasculeFaite ? $"Bascule : {n.Bascule.Titre}" : "La Bascule viendra au troisième Ressac, ou avant si la marée atteint 5"
         : "";
 
     public string Reserves => Nuit is { } n
@@ -191,8 +213,9 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
             await memoire.EcrireAsync(CleCle, IaCle);
             await memoire.EcrireAsync(CleNombre, NombreDeJoueurs.ToString());
             await memoire.EcrireAsync(CleNoms, string.Join('|', _noms));
+            await memoire.EcrireAsync(CleNuit, NuitDeLaCampagne.ToString());
             var reglages = ReglagesConteur.Depuis(IaUrl, IaModele, IaCle);
-            _ouverture = await service.CommencerAsync(Noms, Graine ?? Random.Shared.Next(), reglages);
+            _ouverture = await service.CommencerAsync(Noms, Graine ?? Random.Shared.Next(), reglages, NuitDeLaCampagne);
             OublierLesTelephones();
             Array.Clear(_dernierGlas);
             Derniers = [];
@@ -209,15 +232,27 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
     /// <summary>Après le prologue, chaque joueur lit son vœu secret.</summary>
     public void OuvrirLaNuit()
     {
-        if (Nuit is null) return;
+        if (Nuit is not { } n) return;
         IndexVoeu = -1;
         VoeuVisible = false;
         _voeuxLus.Clear();
         _voeuRattrape = null;
         Ecran = Ecran.Voeux;
-        AvancerVoeu();
+        // La première nuit n'a pas de vœux : on entre tout de suite dans la nuit.
+        if (!n.AvecVoeux) { IndexVoeu = n.Joueurs.Count; FinirLesVoeux(); }
+        else AvancerVoeu();
         Notifier();
     }
+
+    // ------------------------------------------------------------------ Les dons
+
+    /// <summary>Le don d'un Sonneur, en une ligne : « Le Passeur : il connaît les ponts… ».</summary>
+    public static string Don(Sonneur s) => $"{Dons.Titre(s.Don)} : {Dons.Texte(s.Don)}";
+
+    /// <summary>Ce que voit le Veilleur : la prochaine carte de ressac. Rien pour les autres Sonneurs.</summary>
+    public string? Vision(Sonneur s) => Nuit?.VisionDuVeilleur(s) is { } c
+        ? $"Le Veilleur voit venir la mer : le prochain ressac sera « {c.Titre} ». {c.Texte}"
+        : null;
 
     // ------------------------------------------------------------------ Les vœux
 
@@ -382,7 +417,10 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
 
     public string LieuPrevu(Sonneur s) => Nuit!.LieuDe(Nuit.LieuPrevu(s.Numero)).Nom;
 
-    public IReadOnlyList<PasPrevu> Plan(Sonneur s) => Nuit!.PlanDe(s.Numero).Select((a, i) => new PasPrevu(i, Libelle(a), a.Cout)).ToList();
+    public IReadOnlyList<PasPrevu> Plan(Sonneur s) => Nuit!.PlanDe(s.Numero).Select((a, i) => new PasPrevu(i, Libelle(a), Nuit.CoutPrevu(s.Numero, i))).ToList();
+
+    /// <summary>Le prix d'une marche pour le Sonneur qui choisit : 0 si c'est la marche offerte du Passeur.</summary>
+    public int CoutDeMarche(Sonneur s) => Nuit!.CoutDe(s.Numero, TypeAction.Marcher);
 
     public string Libelle(ActionPrevue a)
     {
@@ -401,7 +439,7 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
 
     public bool PeutMarcherVers(Lieu l) => SonneurQuiChoisit is { } s && Ecran == Ecran.PasChoix && PeutMarcherVers(l, s);
 
-    public bool PeutMarcherVers(Lieu l, Sonneur s) => !l.Englouti && Nuit!.LieuPrevu(s.Numero) != l.Id && SoufflesRestants(s) >= 1;
+    public bool PeutMarcherVers(Lieu l, Sonneur s) => !l.Englouti && Nuit!.LieuPrevu(s.Numero) != l.Id && SoufflesRestants(s) >= CoutDeMarche(s);
 
     public bool PeutFouiller => SonneurQuiChoisit is { } s && Ecran == Ecran.PasChoix && PeutFouillerPour(s);
 
@@ -424,10 +462,12 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
         var requis = Nuit.SuccesRequis(h);
         options.Add(new(TypeAction.Convaincre, h.Id, $"Convaincre : {des} dé{S(des)}, {requis} succès", 2, reste >= 2));
         // Une perle par souvenir encore menacé : on choisit lequel protéger, du plus ancien (1er) au plus récent (5e).
+        // La Brodeuse peut ancrer sans perle une fois par nuit : son fil suffit.
+        var fil = n.FilDisponible(s.Numero);
         foreach (var souvenir in h.Souvenirs.Where(x => x.Etat == EtatSouvenir.Present))
         {
             var dejaPrevu = n.PlanDe(s.Numero).Any(a => a.Type == TypeAction.Ancrer && a.Cible == h.Id && a.Souvenir == souvenir.Index);
-            options.Add(new(TypeAction.Ancrer, h.Id, $"Ancrer le {Rang(souvenir.Index)}", 1, !dejaPrevu && reste >= 1 && n.Perles > 0, souvenir.Index));
+            options.Add(new(TypeAction.Ancrer, h.Id, $"Ancrer le {Rang(souvenir.Index)}", 1, !dejaPrevu && reste >= 1 && (n.Perles > 0 || fil), souvenir.Index));
         }
         return options;
     }
@@ -460,6 +500,13 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
     /// <summary>Une seconde de sablier. À zéro, les pas prévus sont validés tels quels.</summary>
     public async Task TicAsync()
     {
+        if (Ecran == Ecran.DernierMot && !Occupe)
+        {
+            SecondesDuMot = Math.Max(0, SecondesDuMot - 1);
+            if (SecondesDuMot == 0) await LaisserPartirAsync();
+            else Notifier();
+            return;
+        }
         if (Ecran != Ecran.PasChoix || Occupe) return;
         SecondesRestantes = Math.Max(0, SecondesRestantes - 1);
         if (SecondesRestantes == 0) await ValiderMesPasAsync();
@@ -477,7 +524,7 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
             n.Habitants.Where(h => h.LieuId == l.Id)
                 .Select(h => new HabitantVue(h.Id, h.Nom, h.Metier, h.Mefiance, h.Restants, OptionsPour(h, s))).ToList())).ToList();
         return new PasVue(s.Numero, s.Nom, n.EstDuo(s), Roles(s, telephone), s.Souffles, SoufflesRestants(s), n.AChoisi(s.Numero),
-            n.LieuDe(s.LieuId).Nom, LieuPrevu(s), lieux, Plan(s), PeutFouillerPour(s));
+            n.LieuDe(s.LieuId).Nom, LieuPrevu(s), lieux, Plan(s), PeutFouillerPour(s), Don(s), Vision(s), CoutDeMarche(s) == 0);
     }
 
     // ------------------------------------------------------------------ Le Pas sur les téléphones
@@ -596,6 +643,17 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
         await Faire(() => service.TenterLeDernierGlasAsync(notes));
     }
 
+    // ------------------------------------------------------------------ Le dernier mot
+
+    public DernierMot? DernierMot => Nuit?.DernierMotEnCours;
+
+    /// <summary>Les secondes qui restent pour poser une perle. À zéro, le souvenir part.</summary>
+    public int SecondesDuMot { get; private set; }
+
+    public Task SauverLeDernierMotAsync() => Faire(() => service.RepondreAuDernierMotAsync(sauver: true));
+
+    public Task LaisserPartirAsync() => Faire(() => service.RepondreAuDernierMotAsync(sauver: false));
+
     // ------------------------------------------------------------------ Les signes sous l'encre
 
     public Signe? SigneLu { get; private set; }
@@ -701,16 +759,24 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
         get
         {
             if (Nuit is not { } n) return "";
-            if (Gagnee) return $"Vous avez sonné le fragment à la marée {n.Maree}. Kêr-Is respire jusqu'à la prochaine nuit. Gardez le carnet : les souvenirs confiés serviront encore.";
+            if (Gagnee) return $"Vous avez sonné le fragment à la marée {n.Maree}. Kêr-Is respire jusqu'à la prochaine nuit. Gardez le carnet : les souvenirs confiés serviront encore."
+                               + n.NuitDeLaCampagne switch
+                               {
+                                   1 => " La prochaine nuit, chacun recevra un vœu secret.",
+                                   2 => " La prochaine nuit, la Bascule et le Dernier Glas entrent en jeu.",
+                                   _ => "",
+                               };
             var t = n.NotesRetrouvees.Count;
             return $"La marée a atteint 8 avec {t} note{S(t)} sur 5. Rejouez la nuit : les souvenirs seront les mêmes, la mer, la Bascule et les vœux changeront.";
         }
     }
 
-    public IReadOnlyList<VoeuDevoile> Voeux => Nuit is { } n ? n.Joueurs.Select(j => new VoeuDevoile(j.Nom, j.Voeu.Texte, j.Accompli)).ToList() : [];
+    public IReadOnlyList<VoeuDevoile> Voeux => Nuit is { AvecVoeux: true } n ? n.Joueurs.Select(j => new VoeuDevoile(j.Nom, j.Voeu.Texte, j.Accompli)).ToList() : [];
 
+    /// <summary>Retour à l'accueil. Une nuit gagnée fait passer à la nuit suivante de la campagne ; une nuit perdue se rejoue.</summary>
     public void Rejouer()
     {
+        if (Gagnee && NuitDeLaCampagne < Nuit.NuitDesSurprises) NuitDeLaCampagne++;
         _parole?.Cancel();
         OublierLesTelephones();
         Derniers = [];
@@ -810,10 +876,12 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
                 : avant == Ecran.PasChoix && _sonneurALaTablette is { } k && !n.AChoisi(k) ? Ecran.PasChoix
                 : Ecran.PasPassage,
             Phase.Glas => Ecran.Glas,
+            Phase.DernierMot => Ecran.DernierMot,
             Phase.Gagnee or Phase.Perdue => Ecran.Fin,
             _ => Ecran.Accueil,
         };
         if (Ecran == Ecran.Devoilement && avant != Ecran.Devoilement) Devoile = false;
+        if (Ecran == Ecran.DernierMot && avant != Ecran.DernierMot) SecondesDuMot = SecondesDuDernierMot;
         if (Ecran is Ecran.PasPassage or Ecran.PasChoix && avant is not (Ecran.PasPassage or Ecran.PasChoix))
         {
             // Une nouvelle marée de pas : les téléphones retrouvent leur sablier, la tablette rend ce qu'elle avait repris.

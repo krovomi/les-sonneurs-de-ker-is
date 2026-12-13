@@ -5,7 +5,7 @@
 <header class="jauge">
     <div class="jauge-marque">
         <svg class="mono" viewBox="0 0 300 300" aria-hidden="true"><use href="#monoKeris" /></svg>
-        <span class="jauge-nuit">Nuit 1</span>
+        <span class="jauge-nuit">Nuit @(Vm.Nuit?.NuitDeLaCampagne ?? 1)</span>
     </div>
 
     @if (Vm.Nuit is { } n)
@@ -55,8 +55,8 @@
     private static string Classe(Nuit n, int m)
     {
         var c = m < n.Maree ? "passee" : m == n.Maree ? "actuelle" : "avenir";
-        if (m == Nuit.MareeDeLaBascule) c += " repere-bascule";
-        if (m == Nuit.MareeDuDernierGlas) c += " repere-glas";
+        if (m == Nuit.MareeDeLaBascule && n.AvecBascule) c += " repere-bascule";
+        if (m == Nuit.MareeDuDernierGlas && n.AvecDernierGlas) c += " repere-glas";
         if (m == Nuit.MareeFatale) c += " repere-fatale";
         return c;
     }

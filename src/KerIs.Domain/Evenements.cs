@@ -30,7 +30,23 @@ public sealed record DesLances(Habitant Habitant, IReadOnlyList<FaceDe> Faces) :
 
 public sealed record SouvenirConfie(Habitant Habitant, Souvenir Souvenir) : Evenement;
 
-public sealed record SouvenirAncre(Habitant Habitant, Souvenir Souvenir) : Evenement;
+/// <summary>Une perle protège ce souvenir. <paramref name="ParLeFil"/> : la Brodeuse l'a ancré sans perle.</summary>
+public sealed record SouvenirAncre(Habitant Habitant, Souvenir Souvenir, bool ParLeFil = false) : Evenement;
+
+/// <summary>Au ressac, avant l'oubli, un habitant dit une dernière fois le début d'un souvenir que la mer va prendre.</summary>
+public sealed record DernierMot(Habitant Habitant, Souvenir Souvenir, string Extrait) : Evenement;
+
+/// <summary>La table a posé une perle à temps : le dernier mot est sauvé.</summary>
+public sealed record SouvenirSauve(Habitant Habitant, Souvenir Souvenir) : Evenement;
+
+/// <summary>La table a laissé partir le dernier mot.</summary>
+public sealed record DernierMotPerdu(Habitant Habitant) : Evenement;
+
+/// <summary>La Chanteuse rattrape une fausse note : la marée ne monte pas.</summary>
+public sealed record FausseNoteRetenue(Sonneur Chanteuse) : Evenement;
+
+/// <summary>Le Pêcheur lit la houle : la vague de ses dés devient écume.</summary>
+public sealed record VagueApaisee(Sonneur Pecheur, Habitant Habitant) : Evenement;
 
 public sealed record SouvenirOublie(Habitant Habitant, Souvenir Souvenir) : Evenement;
 

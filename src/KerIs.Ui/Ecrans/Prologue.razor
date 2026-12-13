@@ -10,6 +10,18 @@
             <p>@paragraphe</p>
         }
     </div>
+    @if (Vm.Nuit is { } n)
+    {
+        <section class="dons" aria-labelledby="titre-dons">
+            <h2 id="titre-dons">Les dons de la table</h2>
+            <ul>
+                @foreach (var s in n.Sonneurs)
+                {
+                    <li><strong>@s.Nom, @Dons.Nom(s.Don)</strong> : @Dons.Texte(s.Don)</li>
+                }
+            </ul>
+        </section>
+    }
     <div class="ligne-boutons">
         <button class="bouton discret" @onclick="Vm.ReecouterLePrologue">Réécouter</button>
         <button class="bouton principal grand" @onclick="Vm.OuvrirLaNuit">Ouvrir la nuit</button>

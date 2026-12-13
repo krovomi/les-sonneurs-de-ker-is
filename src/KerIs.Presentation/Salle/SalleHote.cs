@@ -418,6 +418,8 @@ public sealed class SalleHote(TableViewModel table, ICanalSalle canal) : IRecept
                 return "Regarde le dévoilement";
             case Ecran.Glas:
                 return "Au glas";
+            case Ecran.DernierMot:
+                return "Écoute le dernier mot";
             default:
                 return "La nuit est finie";
         }
@@ -495,6 +497,10 @@ public sealed class SalleHote(TableViewModel table, ICanalSalle canal) : IRecept
                     ecran = "glas";
                     titre = "Le glas sonne : la table choisit ses notes sur la tablette.";
                     break;
+                case Ecran.DernierMot:
+                    ecran = "dernierMot";
+                    titre = "Un habitant dit son dernier mot. Une perle, vite : la table décide sur la tablette.";
+                    break;
                 default:
                     ecran = "fin";
                     titre = table.FinTitre;
@@ -518,7 +524,7 @@ public sealed class SalleHote(TableViewModel table, ICanalSalle canal) : IRecept
             enCours ? table.NiveauMaree : 0,
             enCours && table.MareeHaute,
             enCours ? table.Derniers.Select(l => new LigneVue(l.Texte, l.Ton)).ToList() : [],
-            moi is { } v && enCours && table.Ecran != Ecran.Prologue && v < n!.Joueurs.Count ? n.Joueurs[v].Voeu.Texte : null,
+            moi is { } v && enCours && n!.AvecVoeux && table.Ecran != Ecran.Prologue && v < n.Joueurs.Count ? n.Joueurs[v].Voeu.Texte : null,
             voeuLu,
             murmure,
             murmurePour,
