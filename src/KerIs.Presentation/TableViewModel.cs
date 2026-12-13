@@ -522,9 +522,9 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
             l.Id, l.Nom, l.Eau, l.Englouti, l.Id == prevu, l.Id == s.LieuId, PeutMarcherVers(l, s),
             n.Sonneurs.Where(x => x.LieuId == l.Id).Select(x => x.Nom).ToList(),
             n.Habitants.Where(h => h.LieuId == l.Id)
-                .Select(h => new HabitantVue(h.Id, h.Nom, h.Metier, h.Mefiance, h.Restants, OptionsPour(h, s))).ToList())).ToList();
+                .Select(h => new HabitantVue(h.Id, h.Nom, h.Metier, h.Mefiance, h.Restants, OptionsPour(h, s))).ToList(), l.Altitude)).ToList();
         return new PasVue(s.Numero, s.Nom, n.EstDuo(s), Roles(s, telephone), s.Souffles, SoufflesRestants(s), n.AChoisi(s.Numero),
-            n.LieuDe(s.LieuId).Nom, LieuPrevu(s), lieux, Plan(s), PeutFouillerPour(s), Don(s), Vision(s), CoutDeMarche(s) == 0);
+            n.LieuDe(s.LieuId).Nom, LieuPrevu(s), lieux, Plan(s), PeutFouillerPour(s), Don(s), Vision(s), CoutDeMarche(s) == 0, n.Maree);
     }
 
     // ------------------------------------------------------------------ Le Pas sur les téléphones

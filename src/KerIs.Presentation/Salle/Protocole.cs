@@ -41,12 +41,12 @@ public sealed record LigneVue(string Texte, TonRecit Ton);
 public sealed record HabitantVue(string Id, string Nom, string Metier, int Mefiance, int Restants, IReadOnlyList<OptionAction> Options);
 
 public sealed record LieuVue(string Id, string Nom, int Eau, bool Englouti, bool Ici, bool Depart, bool PeutMarcher,
-    IReadOnlyList<string> Sonneurs, IReadOnlyList<HabitantVue> Habitants);
+    IReadOnlyList<string> Sonneurs, IReadOnlyList<HabitantVue> Habitants, int Altitude = 0);
 
 /// <summary>Le choix secret d'un Sonneur, tel que son téléphone le montre.</summary>
 public sealed record PasVue(int Sonneur, string NomSonneur, bool Duo, string Roles, int Souffles, int Restants, bool Valide,
     string Depart, string Arrivee, IReadOnlyList<LieuVue> Lieux, IReadOnlyList<PasPrevu> Plan, bool PeutFouiller,
-    string Don = "", string? Vision = null, bool MarcheOfferte = false);
+    string Don = "", string? Vision = null, bool MarcheOfferte = false, int Maree = 1);
 
 /// <summary>Où en est chaque Sonneur pendant le Pas : on voit qui a validé, jamais ce qu'il a prévu.</summary>
 public sealed record ChoixVue(string Sonneur, bool Valide, bool SurTelephone);

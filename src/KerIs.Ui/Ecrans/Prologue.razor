@@ -2,6 +2,8 @@
 @inherits EcranBase
 
 <section class="prologue">
+    <figure class="tableau" aria-hidden="true"><img src="@Decor.Image("prologue")" alt="" /></figure>
+    <div class="prologue-texte">
     <p class="consigne">@NumeroDeNuit</p>
     <h1>@NomDeNuit</h1>
     <div class="legende">
@@ -25,6 +27,7 @@
     <div class="ligne-boutons">
         <button class="bouton discret" @onclick="Vm.ReecouterLePrologue">Réécouter</button>
         <button class="bouton principal grand" @onclick="Vm.OuvrirLaNuit">Ouvrir la nuit</button>
+    </div>
     </div>
 </section>
 

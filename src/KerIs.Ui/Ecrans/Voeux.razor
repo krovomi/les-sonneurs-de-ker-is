@@ -5,6 +5,8 @@
 @if (Vm.JoueurDuVoeu is { } joueur && Vm.Nuit is { } n)
 {
     <section class="passage">
+        <div class="plaque">
+        <div class="medaillon-joueur" aria-hidden="true"><svg viewBox="0 0 300 300"><use href="#signe-cloche" /></svg><b>@Vm.NumeroDuVoeu</b></div>
         <p class="consigne">Vœu secret, @Vm.NumeroDuVoeu sur @n.Joueurs.Count</p>
         <h1>Passez la tablette à @joueur.Nom</h1>
         @if (!Vm.VoeuVisible)
@@ -18,6 +20,7 @@
             <p class="aide">Accompli à la fin de la nuit, il vaut un autocollant d'héritage à votre nom.</p>
             <button class="bouton principal grand" @onclick="Vm.VoeuSuivant">C'est retenu, cacher</button>
         }
+        </div>
         @if (!Vm.VoeuVisible && Vm.VoeuxEnAttente.Count > 0)
         {
             <p class="aide">Sur leur téléphone, en même temps : @string.Join(", ", Vm.VoeuxEnAttente.Select(j => n.Joueurs[j].Nom)).</p>
@@ -27,6 +30,7 @@
 else if (Vm.Nuit is { } nuit && Vm.TourDesVoeuxFini)
 {
     <section class="passage">
+        <div class="plaque">
         <p class="consigne">Les vœux secrets</p>
         <h1>Les téléphones lisent leur vœu</h1>
         <p class="aide-passage">La nuit commence dès que chacun a lu le sien.</p>
@@ -42,5 +46,6 @@ else if (Vm.Nuit is { } nuit && Vm.TourDesVoeuxFini)
             }
         </ul>
         <button class="bouton discret" @onclick="Vm.ContinuerSansAttendre">Commencer sans attendre</button>
+        </div>
     </section>
 }

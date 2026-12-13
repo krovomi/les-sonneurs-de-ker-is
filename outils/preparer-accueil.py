@@ -20,6 +20,8 @@ RACINE = pathlib.Path(__file__).resolve().parent.parent
 SPRITES = RACINE / "src" / "KerIs.Ui" / "Sprites.cs"
 POLICES = RACINE / "src" / "KerIs.Ui" / "wwwroot" / "fonts"
 POLICES_UTILES = [
+    "cormorant-garamond-latin-600-normal.woff2",
+    "cormorant-garamond-latin-700-normal.woff2",
     "cormorant-unicase-latin-500-normal.woff2",
     "cormorant-unicase-latin-700-normal.woff2",
     "alegreya-latin-400-italic.woff2",
@@ -51,7 +53,7 @@ def code_qr(adresse: str) -> str:
         sys.exit("Le paquet segno manque : pip install segno")
     qr = segno.make(adresse, error="m")
     # Sombre sur transparent : le cadre de nacre de la page fait le fond et une partie de la marge blanche.
-    return qr.svg_inline(dark="#071a1b", light=None, border=2, omitsize=True, title="Code QR vers " + adresse)
+    return qr.svg_inline(dark="#05101d", light=None, border=2, omitsize=True, title="Code QR vers " + adresse)
 
 
 def main() -> None:

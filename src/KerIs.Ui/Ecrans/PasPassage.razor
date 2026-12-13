@@ -6,6 +6,8 @@
 {
     <section class="passage">
         <Derniers Vm="Vm" />
+        <div class="plaque">
+        <div class="medaillon-joueur" aria-hidden="true"><svg viewBox="0 0 300 300"><use href="#signe-cloche" /></svg><b>@sonneur.Numero</b></div>
         <p class="consigne">Les pas en secret, marée @n.Maree</p>
         <h1>Passez la tablette à @sonneur.Nom</h1>
         <p class="roles">@Vm.Roles(sonneur)</p>
@@ -16,16 +18,19 @@
         </p>
         <button class="bouton principal grand" @onclick="Vm.PretAChoisir">Je suis prêt, retourner le sablier</button>
         <SurLesTelephones Vm="Vm" />
+        </div>
     </section>
 }
 else if (Vm.Nuit is { } nuit && Vm.TelephonesEnAttente.Count > 0)
 {
     <section class="passage">
         <Derniers Vm="Vm" />
+        <div class="plaque">
         <p class="consigne">Les pas en secret, marée @nuit.Maree</p>
         <h1>Les téléphones choisissent</h1>
         <p class="aide-passage">Le dévoilement commence quand tous ont validé, ou quand leur sablier est vide.</p>
         <SurLesTelephones Vm="Vm" />
+        </div>
     </section>
 }
 

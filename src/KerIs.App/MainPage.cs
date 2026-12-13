@@ -8,8 +8,8 @@ public sealed class MainPage : ContentPage
 {
     public MainPage()
     {
-        BackgroundColor = Color.FromArgb("#071A1B");
-        var vue = new BlazorWebView { HostPage = "wwwroot/index.html", BackgroundColor = Color.FromArgb("#071A1B") };
+        BackgroundColor = Color.FromArgb("#05101d");
+        var vue = new BlazorWebView { HostPage = "wwwroot/index.html", BackgroundColor = Color.FromArgb("#05101d") };
         vue.RootComponents.Add(new RootComponent { Selector = "#app", ComponentType = typeof(KerIsApp) });
         Content = vue;
     }
