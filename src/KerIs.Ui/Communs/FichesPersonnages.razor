@@ -1,0 +1,37 @@
+@* Les fiches des personnages : portrait, âge, métier, histoire, et comment les aborder. À lire avant d'ouvrir la nuit. *@
+
+<p class="fiches-intro">Lisez-les à voix haute avant d'ouvrir la nuit : chacun garde des souvenirs, et une manière d'être abordé.</p>
+<div class="fiches">
+    @foreach (var (p, mefiance) in Lignes)
+    {
+        <article class="fiche @(p.Rencontre ? "" : "absente")">
+            <figure class="fiche-portrait">
+                @if (Decor.Portrait(p.Id) is { } img)
+                {
+                    <img src="@img" alt="@p.Portrait" />
+                }
+                else
+                {
+                    <span class="portrait-initiale" aria-hidden="true">@Decor.Initiale(p.Nom)</span>
+                }
+            </figure>
+            <div class="fiche-texte">
+                <h3>@p.Nom</h3>
+                <p class="fiche-identite">@p.AgeEnLettres · @p.Metier · @p.Lieu</p>
+                <p class="fiche-accroche">@p.Accroche</p>
+                <p>@p.Biographie</p>
+                <p class="fiche-aborder"><strong>@(p.Rencontre ? "Pour l'aborder" : "Prudence")</strong> @p.PourLAborder</p>
+                @if (mefiance is { } m)
+                {
+                    <p class="fiche-mefiance">Méfiance au début de la nuit : @(m == 0 ? "aucune" : m.ToString())</p>
+                }
+            </div>
+        </article>
+    }
+</div>
+
+@code {
+    private static readonly Dictionary<string, int> Depart = Nuit1.Habitants().ToDictionary(h => h.Id, h => h.Mefiance);
+    private static IEnumerable<(Personnage, int?)> Lignes =>
+        Personnages.Tous.Select(p => (p, Depart.TryGetValue(p.Id, out var m) ? (int?)m : null));
+}
