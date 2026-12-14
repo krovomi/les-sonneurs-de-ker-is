@@ -22,6 +22,12 @@ public sealed partial class Nuit
     public const int JoueursMax = 10;
     public const int SonneursMax = 5;
 
+    /// <summary>Seul, le Sonneur n'a qu'une note de naissance à offrir au glas : la cathédrale lui prête ces jetons cloche au départ.</summary>
+    public const int ClochesDuSolitaire = 3;
+
+    /// <summary>À partir de ce nombre de Sonneurs, la mer entend les cloches : la marée part de 2 (dès la deuxième nuit).</summary>
+    public const int SeuilDeLaMareeHaute = 3;
+
     /// <summary>À partir de ce nombre de joueurs, on joue en duos : deux joueurs par Sonneur.</summary>
     public const int SeuilDesDuos = 6;
 
@@ -86,6 +92,18 @@ public sealed partial class Nuit
 
     /// <summary>Le Dernier Glas arrive avec la Bascule, à la troisième nuit.</summary>
     public bool AvecDernierGlas => NuitDeLaCampagne >= NuitDesSurprises;
+
+    /// <summary>
+    /// La marée de départ. Plus il y a de Sonneurs, plus la ville avance vite : dès la deuxième nuit, à partir de 3 Sonneurs,
+    /// la mer a déjà monté d'un cran quand la nuit commence. La nuit de découverte part toujours de 1.
+    /// </summary>
+    public static int MareeDeDepart(int sonneurs, int nuitDeLaCampagne) => nuitDeLaCampagne >= 2 && sonneurs >= SeuilDeLaMareeHaute ? 2 : 1;
+
+    /// <summary>Les jetons cloche posés au départ : seul, 3 ; à plusieurs, aucun (chaque Sonneur offre sa note de naissance).</summary>
+    public static int ClochesAuDepart(int sonneurs) => sonneurs == 1 ? ClochesDuSolitaire : 0;
+
+    /// <summary>Pour les tests d'une autre règle : la nuit part de la marée 1, sans jeton cloche, quelle que soit la table.</summary>
+    internal bool DepartSelonLaTable { get; set; } = true;
 
     /// <summary>Le Sonneur qui a ce don cette nuit, s'il y en a un.</summary>
     public Sonneur? SonneurAuDon(Don don) => Sonneurs.FirstOrDefault(s => s.Don == don);
@@ -180,7 +198,8 @@ public sealed partial class Nuit
     public IReadOnlyList<Evenement> Commencer()
     {
         if (Phase != Phase.Preparation) throw new KerIsException("deja", "La nuit a déjà commencé.");
-        Maree = 1;
+        Maree = DepartSelonLaTable ? MareeDeDepart(Sonneurs.Count, NuitDeLaCampagne) : 1;
+        Cloches = DepartSelonLaTable ? ClochesAuDepart(Sonneurs.Count) : 0;
         return [new NuitCommencee(Maree, Sonneurs), .. OuvrirMaree()];
     }
 
