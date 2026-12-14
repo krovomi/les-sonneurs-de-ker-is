@@ -18,6 +18,10 @@ public sealed record Personnage(
     bool Rencontre = true)
 {
     public string AgeEnLettres => $"{Age} ans";
+
+    /// <summary>« Portrait de Gwen », « Portrait d'Ahès », « Portrait du roi Gradlon ».</summary>
+    public string Portrait => Nom.StartsWith("Le ", StringComparison.Ordinal) ? $"Portrait du {Nom[3..]}"
+        : "AEIOUÂÉÈÊ".Contains(Nom[0]) ? $"Portrait d'{Nom}" : $"Portrait de {Nom}";
 }
 
 public static class Personnages

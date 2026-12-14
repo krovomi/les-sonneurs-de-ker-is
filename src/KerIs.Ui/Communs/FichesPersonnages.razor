@@ -8,7 +8,7 @@
             <figure class="fiche-portrait">
                 @if (Decor.Portrait(p.Id) is { } img)
                 {
-                    <img src="@img" alt="@($"Portrait de {p.Nom}")" />
+                    <img src="@img" alt="@p.Portrait" />
                 }
                 else
                 {

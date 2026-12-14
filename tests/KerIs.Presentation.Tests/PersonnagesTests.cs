@@ -35,4 +35,11 @@ public class PersonnagesTests
         Assert.False(ahes.Rencontre);
         Assert.DoesNotContain(Nuit1.Habitants(), h => h.Id == "ahes");
     }
+
+    [Theory]
+    [InlineData("gwen", "Portrait de Gwen")]
+    [InlineData("ahes", "Portrait d'Ahès")]
+    [InlineData("gradlon", "Portrait du roi Gradlon")]
+    public void Le_texte_du_portrait_fait_l_elision(string id, string attendu) =>
+        Assert.Equal(attendu, Personnages.De(id)!.Portrait);
 }
