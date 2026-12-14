@@ -91,6 +91,23 @@ public static class Signes
         Signe.Cle => "Clé", Signe.Chene => "Chêne", Signe.Epi => "Épi",
         _ => s.ToString(),
     };
+
+    /// <summary>
+    /// Le code imprimé à côté du signe, dans la même encre : il n'apparaît qu'avec le signe, et l'appareil photo le lit.
+    /// « KERIS:SIGNE:CLOCHE ». Le code ne dit que le signe, jamais le secret : c'est le moteur qui le choisit.
+    /// </summary>
+    public static string Code(Signe s) => $"{PrefixeDuCode}{s.ToString().ToUpperInvariant()}";
+
+    public const string PrefixeDuCode = "KERIS:SIGNE:";
+
+    /// <summary>Le signe d'un code lu par l'appareil photo, ou rien si ce n'est pas un code de carte de Kêr-Is.</summary>
+    public static Signe? DepuisCode(string? texte)
+    {
+        var t = texte?.Trim() ?? "";
+        if (!t.StartsWith(PrefixeDuCode, StringComparison.OrdinalIgnoreCase)) return null;
+        var nom = t[PrefixeDuCode.Length..];
+        return Tous.Cast<Signe?>().FirstOrDefault(s => string.Equals(s.ToString(), nom, StringComparison.OrdinalIgnoreCase));
+    }
 }
 
 /// <summary>Le don d'un Sonneur, tiré au début de la nuit : chacun a un pouvoir à lui, et la table compte sur lui.</summary>

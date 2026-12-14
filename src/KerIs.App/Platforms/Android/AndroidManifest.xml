@@ -5,6 +5,9 @@
                  android:supportsRtl="true" android:usesCleartextTraffic="true"></application>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- L'appareil photo lit les cartes révélées ; sans lui, on touche le signe à la main. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <!-- La voix du conteur : Android 11 et plus demandent de déclarer le service de synthèse vocale. -->
     <queries>
         <intent>

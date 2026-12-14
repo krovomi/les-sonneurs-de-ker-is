@@ -32,7 +32,7 @@ public sealed partial class Nuit
                 }
         }
         if (Contenu.Numero != Campagne.Finale) return;
-        var rendues = Math.Min(EtatCampagne.Gagnees.Count(n => n < Campagne.Finale), Fragment.Notes.Count - 2);
+        var rendues = Math.Min(EtatCampagne.Gagnees.Count(n => n < Campagne.Finale) / 2, Fragment.Notes.Count - 3);
         foreach (var (h, souvenir) in Habitants.SelectMany(h => h.Souvenirs.Where(x => x.Rang is not null).Select(x => (h, x)))
                      .OrderBy(x => x.x.Rang).Take(rendues))
         {

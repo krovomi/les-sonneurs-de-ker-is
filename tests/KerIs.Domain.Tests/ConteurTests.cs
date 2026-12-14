@@ -43,7 +43,7 @@ public class ConteurTests
     {
         var service = new NuitService(new FabriqueConteur());
 
-        var ouverture = await service.CommencerAsync(["Anne"], graine: 7);
+        var ouverture = await service.CommencerAsync(["Anne"], graine: 7, nuitDeLaCampagne: 1);
         Assert.Equal(Nuit1.Ouverture, ouverture.Single().Texte);
 
         await service.RecevoirMurmureAsync(garder: true);

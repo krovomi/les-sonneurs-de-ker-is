@@ -49,19 +49,20 @@ Le moteur du jeu calcule toujours les règles ; l'IA ne fait que raconter. Si el
 
 Dans un navigateur, le service d'IA doit accepter les appels venant d'une page web (CORS). Pour Ollama, il suffit de lancer le service avec `OLLAMA_ORIGINS=*`.
 
-## Ce que contient la version 0.1
+## Ce que contient la version 0.2
 
 - La **nuit 1** complète, de 1 à 10 joueurs (en duos dès 6 joueurs) : le prologue raconté, les vœux secrets, les murmures, le Pas joué en secret (la tablette passe de main en main, sablier de 90 à 45 secondes selon le nombre de Sonneurs) puis le dévoilement, le Ressac en trois paquets (Calme, Houle, Tempête), la Bascule au troisième Ressac, le glas et le Dernier Glas.
 - **Un don par Sonneur**, tiré au hasard : le Veilleur, la Brodeuse, le Passeur, la Chanteuse et le Pêcheur.
 - **Le dernier mot** au Ressac : un habitant menacé dit le début de son souvenir, la table a 10 secondes pour le sauver d'une perle.
-- **Les trois premières nuits** de campagne : la nuit 1 sans vœux, sans Bascule ni Dernier Glas ; les vœux à la nuit 2 ; toutes les règles dès la nuit 3 (« 3+ » à l'accueil). Une nuit gagnée fait passer à la suivante.
-- Les signes sous l'encre des cartes noyées et de braise : chaque grève fouillée donne une lecture, on touche le signe apparu, l'appli dit le secret de la nuit.
+- **La campagne entière, douze nuits**, chacune avec sa ville, ses souvenirs, son fragment et son histoire d'ouverture. Les cinq coffrets scellés s'ouvrent dans l'appli : nuit 2 les Noyés (vœux, Plonger, l'Air, Aider, les Revenants), nuit 3 Ahès (Bascule, Dernier Glas, pactes d'Ahès), nuit 5 les Clés (Écluse, Loupe, Porte), nuit 8 les Accords (deux notes frappées ensemble, la Tour d'Ahès), nuit 12 la finale (le Chant de Kêr-Is en entier, sept notes et deux accords). Une nuit gagnée fait passer à la suivante et rend, toutes les deux, une note d'avance à la finale ; une nuit perdue se rejoue, ou son faubourg passe sur sa face noyée pour la suite. La campagne est gardée sur l'appareil.
+- **Les pactes d'Ahès**, dès la nuit 3 et 3 joueurs : proposés en secret à qui garde ses murmures, signés ou refusés sur la tablette ou sur le téléphone, dévoilés à la fin.
+- Les signes sous l'encre des cartes noyées et de braise : chaque grève fouillée donne une lecture, on montre la carte à l'appareil photo (un petit code imprimé dans la même encre que le signe, lu par l'appareil lui-même, rien n'est envoyé) ou on touche le signe apparu, et l'appli dit le secret de la nuit. Les codes à imprimer se fabriquent avec `python outils/codes-des-signes.py`.
 - Les **règles en 2 minutes** et les **règles détaillées**, dans l'appli.
 - La voix du conteur, la mémoire des réglages, l'écran qui reste allumé pendant la partie.
 
 - La **salle des téléphones** : chaque joueur peut jouer sa part sur son propre téléphone, relié à la tablette (voir plus haut).
 
-Pas encore là : les nuits 2 à 12 et leurs coffrets, Plonger, les clés et les Revenants, les pactes d'Ahès (dès la nuit 3) et la lecture des signes par l'appareil photo.
+Pas encore là : la lecture des signes n'a pas encore été essayée sur de vrais téléphones (elle l'a été dans Chromium, avec une caméra simulée), et les cartes imprimées n'ont pas encore leurs codes.
 
 ## Fabriquer soi-même
 
@@ -110,4 +111,4 @@ Une architecture propre, en couches, avec un seul jeu d'écrans pour tous les su
 
 ## Licences
 
-Les polices Alegreya, Alegreya Sans et Cormorant Unicase sont sous [SIL Open Font License 1.1](src/KerIs.Ui/wwwroot/fonts). Le canal de la salle contient Trystero et noble-secp256k1, sous licence MIT ([salle.LICENCES.txt](src/KerIs.Ui/wwwroot/salle.LICENCES.txt)) ; les codes QR de l'appli sont faits avec QRCoder (MIT). Le code, les textes et l'univers du jeu ne sont pas sous licence libre : tous droits réservés.
+Les polices Alegreya, Alegreya Sans et Cormorant Unicase sont sous [SIL Open Font License 1.1](src/KerIs.Ui/wwwroot/fonts). Le canal de la salle contient Trystero et noble-secp256k1, sous licence MIT ([salle.LICENCES.txt](src/KerIs.Ui/wwwroot/salle.LICENCES.txt)) ; la lecture des signes contient jsQR, sous licence Apache-2.0 ([camera.LICENCES.txt](src/KerIs.Ui/wwwroot/camera.LICENCES.txt)) ; les codes QR de l'appli sont faits avec QRCoder (MIT). Le code, les textes et l'univers du jeu ne sont pas sous licence libre : tous droits réservés.

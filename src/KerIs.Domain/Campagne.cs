@@ -35,7 +35,7 @@ public sealed record EtatCampagne(IReadOnlySet<int> Gagnees, IReadOnlySet<string
 {
     public static EtatCampagne Vierge { get; } = new(new HashSet<int>(), new HashSet<string>());
 
-    /// <summary>Une victoire de plus : la ville se souvient, et le Chant de la finale gagne une note connue.</summary>
+    /// <summary>Une victoire de plus : la ville se souvient, et toutes les deux victoires le Chant de la finale rend une note.</summary>
     public EtatCampagne Gagner(int nuit) => this with { Gagnees = new HashSet<int>(Gagnees) { nuit } };
 
     /// <summary>Une nuit perdue que l'on laisse derrière soi : son faubourg passe sur sa face noyée, pour toute la campagne.</summary>
@@ -117,6 +117,6 @@ public static class Campagne
         6 or 7 => "Toutes les règles jusqu'aux clés. Les accords arrivent à la nuit 8.",
         8 => "Coffret des Accords : deux notes du fragment se frappent ensemble, et la Tour d'Ahès s'ouvre.",
         9 or 10 or 11 => "Toutes les règles, accords compris. La finale arrive à la nuit 12.",
-        _ => "La finale : sept notes, deux accords, le Chant de Kêr-Is en entier. Chaque nuit gagnée en a déjà rendu une.",
+        _ => "La finale : sept notes, deux accords, le Chant de Kêr-Is en entier. Toutes les deux nuits gagnées, une note est déjà rendue.",
     };
 }

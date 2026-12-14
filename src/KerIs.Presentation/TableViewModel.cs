@@ -914,7 +914,7 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
                 if (n.Contenu.Numero == Campagne.Finale)
                     return $"Le Chant de Kêr-Is roule sur la baie, sept notes, deux accords. La mer recule, recule… et la ville reste. Kêr-Is est sauvée. La campagne est finie : {EtatCampagne.Gagner(Campagne.Finale).Gagnees.Count} nuits gagnées sur {Campagne.NombreDeNuits}.";
                 var suite = Campagne.CoffretDe(n.Contenu.Numero + 1) is { } c ? $" La prochaine nuit, on ouvre {Grammaire.Dans(c.Nom)} : {c.Regle}." : "";
-                return $"Vous avez sonné le fragment à la marée {n.Maree}. Kêr-Is respire jusqu'à la prochaine nuit, et la finale gardera une note de plus pour vous.{suite}";
+                return $"Vous avez sonné le fragment à la marée {n.Maree}. Kêr-Is respire jusqu'à la prochaine nuit, et la finale s'en souviendra.{suite}";
             }
             var t = n.NotesRetrouvees.Count;
             return $"La marée a atteint 8 avec {t} note{S(t)} sur {total}. Vous pouvez rejouer la nuit : les souvenirs seront les mêmes, la mer, la Bascule et les vœux changeront. " +

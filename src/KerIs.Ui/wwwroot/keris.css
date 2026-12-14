@@ -777,3 +777,9 @@ h1, h2 { text-wrap: balance; }
 .accord { margin: .8rem 0; }
 .cloche-note.en-accord { outline: 3px solid #d4a94f; outline-offset: 2px; }
 .pactes li { border-left: 3px solid #9b6bd3; padding-left: .6rem; }
+
+/* La lecture des cartes par l'appareil photo */
+.bouton.lire-photo { display: inline-flex; align-items: center; gap: .55rem; margin-top: .8rem; border: 1px solid rgba(212, 169, 79, .55); background: rgba(212, 169, 79, .08); color: var(--laiton-clair); }
+.bouton.lire-photo svg { width: 1.3rem; height: 1.3rem; }
+.lecteur-signe { margin-top: .8rem; display: grid; gap: .6rem; justify-items: center; }
+.lecteur-signe video { width: min(100%, 22rem); aspect-ratio: 1; object-fit: cover; border-radius: var(--rayon); border: 2px solid var(--laiton); box-shadow: var(--ombre), inset 0 0 0 1px rgba(143, 211, 193, .4); background: var(--eau); }

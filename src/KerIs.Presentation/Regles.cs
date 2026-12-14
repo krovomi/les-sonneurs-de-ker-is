@@ -54,18 +54,19 @@ public static class Regles
         new("Mise en place", [
             "Choisissez la nuit de la campagne, de 1 à 12, le nombre de joueurs, de 1 à 10, et vos prénoms si vous voulez. Jusqu'à 5, chaque joueur fait vivre un Sonneur. De 6 à 10, on joue à deux par Sonneur (voir « Les duos »).",
             "Chaque Sonneur a une note de naissance : Ré pour le premier, puis La, Sol, Do et Fa. Tous commencent au clocher de la cathédrale.",
-            "La marée est à 1. Chaque nuit dit quels lieux ont déjà de l'eau (à la nuit 1, le Port et la Grande Écluse). Il y a 12 perles.",
+            "La marée est à 1. Dès la deuxième nuit, à partir de 3 Sonneurs, elle part de 2 : une ville qui sonne fort attire la mer plus vite. Chaque nuit dit quels lieux ont déjà de l'eau (à la nuit 1, le Port et la Grande Écluse). Il y a 12 perles.",
+            "Seul, vous n'avez qu'une note de naissance à offrir au glas : vous commencez avec 3 jetons cloche.",
             "Chaque Sonneur reçoit un don, tiré au hasard et montré à toute la table (voir « Les dons »).",
             "À partir de la deuxième nuit, chaque joueur prend la tablette à son tour et lit son vœu secret. Personne d'autre ne le voit."]),
         new("La campagne", [
             "Douze nuits, et chacune a sa ville : les mêmes habitants se souviennent d'autres choses, cinq d'entre eux gardent une note, et le fragment change. L'histoire d'ouverture de chaque nuit est lue au début de la première marée.",
             "Les règles arrivent une à une. Nuit 1 : le cœur du jeu. Nuit 2 (coffret des Noyés) : les vœux secrets, Plonger, l'Air, Aider et les Revenants. Nuit 3 (coffret d'Ahès) : la Bascule, le Dernier Glas et les pactes d'Ahès. Nuit 5 (coffret des Clés) : les trois clés. Nuit 8 (coffret des Accords) : les accords et la Tour d'Ahès. Nuit 12 : la finale.",
-            "Une nuit gagnée passe à la suivante, et la finale gardera une note de plus pour vous. Une nuit perdue se rejoue, ou bien on continue : son faubourg passe alors sur sa face noyée pour toute la campagne (deux crans d'eau au départ, et ses habitants y ont déjà perdu leur plus vieux souvenir).",
+            "Une nuit gagnée passe à la suivante, et toutes les deux nuits gagnées, la finale vous rendra une note d'avance. Une nuit perdue se rejoue, ou bien on continue : son faubourg passe alors sur sa face noyée pour toute la campagne (deux crans d'eau au départ, et ses habitants y ont déjà perdu leur plus vieux souvenir).",
             "Une table qui connaît le jeu peut choisir n'importe quelle nuit à l'accueil. « Recommencer la campagne » efface les nuits gagnées et les faubourgs noyés."]),
         new("Plonger, l'Air et les Revenants", [
             "À partir de la nuit 2. Chaque Sonneur a 5 Air par nuit.",
             "Plonger (2 souffles) depuis un lieu qui a de l'eau : le Sonneur passe dans la ville engloutie, sous ce lieu. Chaque nouvelle marée passée sous l'eau coûte 1 Air.",
-            "Sous l'eau, on ne parle plus aux vivants ; on repêche. Repêcher (1 souffle) : un souvenir que la mer a pris à un habitant, où qu'il soit, revient et il le confie tout de suite. Celui qui garde une note revient d'abord.",
+            "Sous l'eau, on ne parle plus aux vivants ; on repêche. Repêcher (1 souffle) : un souvenir que la mer a pris à un habitant, où qu'il soit, revient à son habitant, protégé d'une perle : il faudra encore aller le lui faire dire. Celui qui garde une note revient d'abord.",
             "Remonter (1 souffle) : retour à la surface, dans le lieu d'où l'on a plongé, ou au refuge s'il a été englouti entre-temps.",
             "Aider (1 souffle) un Sonneur au même endroit : 2 Air s'il est sous l'eau, sinon un souffle de plus à la prochaine marée.",
             "À 0 Air, le plongeur devient un Revenant : il remonte, marche et repêche sans plonger, mais ne parle plus aux vivants, ne fouille plus et ne tient plus de clé. L'Appel (Sol Sol Ré) le rappelle parmi les vivants, avec 3 Air."]),
@@ -86,7 +87,7 @@ public static class Regles
             "La Tour d'Ahès s'ouvre aussi à la nuit 8, tout en haut de la ville : Ahès y attend, et elle garde parfois une note."]),
         new("La finale", [
             "Nuit 12 : les sept habitants gardent chacun une note, et le Chant de Kêr-Is se sonne en entier, sept notes et deux accords.",
-            "Chaque nuit gagnée de la campagne rend d'avance une note, dans l'ordre, déjà confiée au carnet. Il en reste toujours au moins deux à trouver.",
+            "Toutes les deux nuits gagnées de la campagne, une note est rendue d'avance, dans l'ordre, déjà confiée au carnet. Il en reste toujours au moins trois à trouver.",
             "Le Dernier Glas, à la finale, demande les sept notes."]),
         new("Les dons", [
             "Au début de la nuit, chaque Sonneur reçoit un don différent, tiré au hasard. En duo, le don sert au Sonneur : le Pas et l'Oreille s'en servent tour à tour.",
@@ -164,7 +165,8 @@ public static class Regles
         new("Les cartes noyées et de braise", [
             "Une carte noyée se révèle à l'eau : passez l'éponge humide, le signe apparaît. Une carte de braise se révèle à la chaleur de la main : posez la paume dessus, l'encre s'efface au-dessus de 31 °C.",
             "Il y a douze signes : la Cloche, la Clé, le Poisson, la Coiffe, le Battoir, l'Ancre, la Mouette, la Lanterne, le Chêne, l'Épi, la Coquille et la Couronne.",
-            "Chaque grève fouillée donne une lecture. Touchez « Signes », puis le signe apparu (sans la boîte, celui de votre choix) : l'appli dit, à vous seul, ce qu'il cache cette nuit. La même carte ne dit jamais deux fois la même chose, et ce qu'elle dit est toujours vrai. Ensuite, dites-le à la table ou gardez-le pour vous."]),
+            "Chaque grève fouillée donne une lecture. Touchez « Signes », puis le signe apparu (sans la boîte, celui de votre choix) : l'appli dit, à vous seul, ce qu'il cache cette nuit. La même carte ne dit jamais deux fois la même chose, et ce qu'elle dit est toujours vrai. Ensuite, dites-le à la table ou gardez-le pour vous.",
+            "Plus vite : touchez « Lire la carte avec l'appareil photo » et montrez la carte révélée. Un petit code imprimé dans la même encre que le signe apparaît avec lui ; l'appareil le lit lui-même, rien n'est envoyé ni gardé. Si l'appareil photo ne répond pas, touchez le signe à la main."]),
         new("Fin de la nuit", [
             "Vous gagnez en sonnant le fragment, ou par un Dernier Glas juste. Vous perdez si la marée atteint 8.",
             "Une nuit perdue se rejoue (les souvenirs restent les mêmes, la mer, la Bascule et les vœux changent), ou bien la table continue la campagne et laisse le faubourg de la nuit à la mer (voir « La campagne »).",

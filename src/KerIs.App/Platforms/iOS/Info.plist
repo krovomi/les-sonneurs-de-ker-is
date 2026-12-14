@@ -54,6 +54,8 @@
         <key>NSAllowsLocalNetworking</key>
         <true/>
     </dict>
+    <key>NSCameraUsageDescription</key>
+    <string>Pour lire les cartes noyées et les cartes de braise une fois leur signe apparu. Rien n'est enregistré.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Pour parler au conteur IA installé sur un ordinateur de la maison, si vous en choisissez un.</string>
 </dict>

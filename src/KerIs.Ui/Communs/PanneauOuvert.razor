@@ -64,12 +64,13 @@
                 }
                 else
                 {
-                    <p>Chaque grève fouillée donne une carte, et une lecture. Avec la boîte, mouillez la carte noyée avec l'éponge ou réchauffez la carte de braise entre vos mains, puis touchez le signe apparu. Sans la boîte, touchez le signe de votre choix. Seul celui qui tient la tablette lit ce qu'il cache cette nuit.</p>
+                    <p>Chaque grève fouillée donne une carte, et une lecture. Avec la boîte, mouillez la carte noyée avec l'éponge ou réchauffez la carte de braise entre vos mains, puis montrez-la à l'appareil photo ou touchez le signe apparu. Sans la boîte, touchez le signe de votre choix. Seul celui qui tient la tablette lit ce qu'il cache cette nuit.</p>
                     <p class="consigne">@(Vm.Lectures switch { 0 => "Aucune carte à lire : fouillez la grève pendant le Pas.", 1 => "1 carte à lire.", var k => $"{k} cartes à lire." })</p>
                     if (!Vm.SignesPossibles && Vm.Lectures > 0)
                     {
                         <p class="vide">On lit les signes pendant les murmures, avant les pas, au dévoilement ou au glas.</p>
                     }
+                    <LecteurDeSigne Actif="Vm.SignesPossibles" Lu="s => Vm.LireSigne(s)" />
                     <div class="grille-signes">
                         @foreach (var s in Signes.Tous)
                         {

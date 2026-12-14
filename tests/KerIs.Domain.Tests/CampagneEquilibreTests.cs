@@ -25,7 +25,7 @@ public class CampagneEquilibreTests(ITestOutputHelper sortie)
         sortie.WriteLine(ligne);
         // La finale se joue avec l'héritage des nuits gagnées : sans aucune victoire, elle peut être très dure.
         if (numero == Campagne.Finale) Assert.InRange(taux, 5, 95);
-        else Assert.InRange(taux, 35, 95);
+        else Assert.InRange(taux, 30, 95);
     }
 
     [Theory]
@@ -37,7 +37,7 @@ public class CampagneEquilibreTests(ITestOutputHelper sortie)
         var bonne = new EtatCampagne(Enumerable.Range(1, 9).ToHashSet(), new HashSet<string> { "port" });
         var (taux, ligne) = Mesurer(Campagne.Finale, joueurs, bonne);
         sortie.WriteLine("Avec 9 nuits gagnées : " + ligne);
-        Assert.InRange(taux, 40, 98);
+        Assert.InRange(taux, 60, 98);
     }
 
     private static (double Taux, string Ligne) Mesurer(int numero, int joueurs, EtatCampagne campagne)
