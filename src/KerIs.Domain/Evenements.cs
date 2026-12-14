@@ -3,7 +3,8 @@ namespace KerIs.Domain;
 /// <summary>Ce qui vient de se passer dans la nuit : le conteur le raconte, la tablette l'affiche.</summary>
 public abstract record Evenement;
 
-public sealed record NuitCommencee(int Maree, IReadOnlyList<Sonneur> Sonneurs) : Evenement;
+/// <summary>La nuit commence : le conteur lit son histoire d'ouverture.</summary>
+public sealed record NuitCommencee(int Maree, IReadOnlyList<Sonneur> Sonneurs, string Ouverture = "") : Evenement;
 
 /// <summary>La marée monte : au ressac (avec sa carte), sur une vague des dés ou sur une fausse note.</summary>
 public sealed record MareeMonte(int Maree, CauseMaree Cause, CarteRessac? Carte = null) : Evenement;
@@ -72,8 +73,41 @@ public sealed record FausseNote(Note Note, IReadOnlyList<Note> Suite) : Evenemen
 
 public sealed record ChantJoue(Chant Chant) : Evenement;
 
-/// <summary>Les cinq notes du fragment sont connues : il reste à deviner leur ordre.</summary>
-public sealed record NotesReunies : Evenement;
+/// <summary>Toutes les notes du fragment sont connues : il reste à deviner leur ordre.</summary>
+public sealed record NotesReunies(int Nombre = 5) : Evenement;
+
+/// <summary>Deux notes frappées ensemble, à deux mains.</summary>
+public sealed record AccordFrappe(Note Premiere, Note Seconde) : Evenement;
+
+/// <summary>Un Sonneur plonge dans la ville engloutie, depuis un lieu mouillé.</summary>
+public sealed record SonneurPlonge(Sonneur Sonneur, Lieu Depuis) : Evenement;
+
+/// <summary>Un plongeur remonte à la surface.</summary>
+public sealed record SonneurRemonte(Sonneur Sonneur, Lieu Vers) : Evenement;
+
+/// <summary>Dans la ville engloutie, un souvenir que la mer avait pris est repêché et rendu : il entre au carnet.</summary>
+public sealed record SouvenirRepeche(Sonneur Sonneur, Habitant Habitant, Souvenir Souvenir) : Evenement;
+
+/// <summary>Un Sonneur en aide un autre au même endroit : de l'Air s'il est sous l'eau, sinon un souffle à la prochaine marée.</summary>
+public sealed record SonneurAide(Sonneur Sonneur, Sonneur Aide, bool Air) : Evenement;
+
+/// <summary>À court d'air, un plongeur devient un Revenant.</summary>
+public sealed record DevenuRevenant(Sonneur Sonneur) : Evenement;
+
+/// <summary>L'Appel ramène un Revenant parmi les vivants.</summary>
+public sealed record RevenantRappele(Sonneur Sonneur) : Evenement;
+
+/// <summary>Une clé posée sur l'écran. La Loupe dit ce qu'elle a vu du passé.</summary>
+public sealed record CleTournee(Sonneur Sonneur, Cle Cle, string? Vu = null) : Evenement;
+
+/// <summary>Ahès propose un pacte, en secret. Le conteur ne dit jamais à qui.</summary>
+public sealed record PacteOffert(Sonneur Sonneur) : Evenement;
+
+/// <summary>La réponse au pacte : secrète, elle aussi.</summary>
+public sealed record PacteRepondu(Sonneur Sonneur, bool Signe) : Evenement;
+
+/// <summary>Au début de la finale, les nuits gagnées rendent chacune une note du Chant.</summary>
+public sealed record HeritageRendu(int Notes) : Evenement;
 
 /// <summary>Un Sonneur a fini de choisir ses pas, en secret.</summary>
 public sealed record PasChoisi(Sonneur Sonneur) : Evenement;

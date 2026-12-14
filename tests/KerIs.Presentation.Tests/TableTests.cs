@@ -46,7 +46,7 @@ public class TableTests
     [Fact]
     public async Task Un_clic_commence_la_nuit_et_le_conteur_lit_le_prologue()
     {
-        var (table, voix, _) = Table();
+        var (table, voix, _) = Table(nuit: 1);
 
         await table.CommencerAsync();
         await Task.Delay(50);
@@ -74,7 +74,7 @@ public class TableTests
         table.VoeuSuivant();
 
         Assert.Equal(Ecran.Murmure, table.Ecran);
-        Assert.Equal(Nuit1.Ouverture, table.Derniers.Single().Texte);
+        Assert.Equal(table.Nuit!.Contenu.Ouverture, table.Derniers.Single().Texte);
     }
 
     [Fact]

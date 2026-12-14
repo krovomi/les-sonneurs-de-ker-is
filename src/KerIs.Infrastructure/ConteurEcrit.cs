@@ -21,7 +21,21 @@ public sealed class ConteurEcrit : IConteur
     // et parfois une phrase qui reste en suspens… Les faits (chiffres, lieux, noms) restent toujours exacts.
     private string? Ligne(Evenement e) => e switch
     {
-        NuitCommencee => Nuit1.Ouverture,
+        NuitCommencee c => c.Ouverture == "" ? Nuit1.Ouverture : c.Ouverture,
+        HeritageRendu h => $"Les nuits gagnées n'ont pas été vaines. La ville vous rend {h.Notes} note{(h.Notes > 1 ? "s" : "")} du Chant, déjà dans le carnet… Il reste le plus dur.",
+        AccordFrappe a => $"Deux mains, deux cloches : {Notes.Nom(a.Premiere)} et {Notes.Nom(a.Seconde)} sonnent ensemble. Un accord…",
+        SonneurPlonge p => Un($"{p.Sonneur.Nom} prend une grande inspiration… et plonge {Grammaire.De(p.Depuis.Nom)} dans la ville engloutie.",
+            $"L'eau se referme sur {p.Sonneur.Nom}. En bas, les lampes de Kêr-Is brûlent encore…"),
+        SonneurRemonte r => $"{r.Sonneur.Nom} remonte, crache l'eau salée, et reprend pied {Grammaire.A(r.Vers.Nom)}.",
+        SouvenirRepeche p => $"Dans la ville engloutie, {p.Sonneur.Nom} trouve un souvenir que la mer avait pris {Grammaire.A(p.Habitant.Nom)}. Il le lui rend… et {Grammaire.Dans(p.Habitant.Nom)} se souvient.",
+        SonneurAide { Air: true } a => $"{a.Sonneur.Nom} partage son air avec {a.Aide.Nom}, sous l'eau. Deux bulles, deux souffles…",
+        SonneurAide a => $"{a.Sonneur.Nom} prend la main {Grammaire.De(a.Aide.Nom)}. À la prochaine marée, un souffle de plus pour lui.",
+        DevenuRevenant r => $"{r.Sonneur.Nom} n'a plus d'air. Ses yeux s'éteignent… puis se rallument, verts comme le verre. Un Revenant. Il ne parlera plus aux vivants… sauf si l'Appel sonne.",
+        RevenantRappele r => $"L'Appel roule sous l'eau. {r.Sonneur.Nom} ouvre les yeux, tousse… et revient parmi les vivants.",
+        CleTournee { Cle: Cle.Loupe, Vu: { } vu } c => $"{c.Sonneur.Nom} pose la Loupe sur l'écran. Le passé remonte… {vu}",
+        CleTournee c => $"{c.Sonneur.Nom} tourne {Cles.Nom(c.Cle)}. Trois tours. Quelque part, un mécanisme très ancien se remet en marche…",
+        PacteOffert => "Quelque part dans la ville, une voix douce murmure à l'oreille d'un Sonneur. Une odeur de violette… et plus rien.",
+        PacteRepondu => null,
         MareeMonte { Cause: CauseMaree.Ressac, Carte: { } c } m => Un(
             $"Ressac. {c.Titre}. {c.Texte} Et la marée monte à {m.Maree}…",
             $"Au loin, la mer se retourne. {c.Titre} : {c.Texte} La marée monte à {m.Maree}. Elle ne s'arrêtera pas là…"),
@@ -62,15 +76,15 @@ public sealed class ConteurEcrit : IConteur
         GlasSonne g => $"Le glas sonne. Les Sonneurs montent au clocher avec {g.SoufflesGardes} souffle{(g.SoufflesGardes > 1 ? "s" : "")} en réserve… et la mer écoute.",
         FausseNote f => $"Fausse note. {Notes.Partition(f.Suite)}… ne mène à aucun chant.",
         ChantJoue c => $"Les cloches sonnent. {c.Chant.Nom}. Et pendant un instant, la mer se tait…",
-        NotesReunies => "Les cinq notes du fragment sont là. Toutes. Relisez le carnet : les souvenirs disent où va chaque note… et la dernière se devine.",
+        NotesReunies r => $"Les {Nombre(r.Nombre)} notes du fragment sont là. Toutes. Relisez le carnet : les souvenirs disent où va chaque note… et la dernière se devine.",
         PasChoisi p => $"{p.Sonneur.Nom} a choisi ses pas en secret.",
         PasDevoiles d => $"On dévoile les pas, dans l'ordre de la marée. {d.Ordre[0].Nom} ouvre la marche…",
         PasManque m => $"{m.Sonneur.Nom} voulait {Actions.Verbe(m.Action.Type)}… mais c'est impossible : {m.Raison} Ce pas ne coûte rien.",
         SonneurEcoute se => $"{se.Habitant.Nom} parle déjà à un autre Sonneur. {se.Sonneur.Nom} reste dans l'ombre, écoute… et garde son souffle.",
         GreveFouillee g => $"{g.Sonneur.Nom} fouille la grève {Grammaire.De(g.Lieu.Nom)}. Sous les galets, quelque chose… Piochez une carte de grève ; une carte noyée ou de braise se lit avec « Signes ».",
         BasculeRevelee b => $"Retournement : {b.Bascule.Titre}. {b.Bascule.Texte} Rien ne sera plus comme avant…",
-        DernierGlasTente { Juste: true } => "Le Dernier Glas. Cinq notes roulent sur la ville… et toutes sont justes.",
-        DernierGlasTente => "Le Dernier Glas. Cinq notes roulent sur la ville… mais l'une d'elles sonne faux.",
+        DernierGlasTente { Juste: true } d => $"Le Dernier Glas. {Majuscule(Nombre(d.Notes.Count))} notes roulent sur la ville… et toutes sont justes.",
+        DernierGlasTente d => $"Le Dernier Glas. {Majuscule(Nombre(d.Notes.Count))} notes roulent sur la ville… mais l'une d'elles sonne faux.",
         VoeuAccompli v => $"{v.Joueur.Nom} sourit, sans rien dire. Un vœu secret vient de s'accomplir…",
         SecretPartage sp => $"Une carte a parlé. Et cette fois, on le dit à toute la table : {sp.Texte}",
         NuitGagnee => "Le fragment monte du clocher et roule sur la ville. La mer hésite… puis recule. Kêr-Is respire. Jusqu'à la prochaine marée…",
@@ -79,4 +93,8 @@ public sealed class ConteurEcrit : IConteur
     };
 
     private string Un(params string[] variantes) => variantes[_tour++ % variantes.Length];
+
+    private static string Nombre(int n) => n switch { 4 => "quatre", 5 => "cinq", 6 => "six", 7 => "sept", _ => n.ToString() };
+
+    private static string Majuscule(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 }

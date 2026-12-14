@@ -7,7 +7,7 @@
     <p class="consigne">@NumeroDeNuit</p>
     <h1>@NomDeNuit</h1>
     <div class="legende">
-        @foreach (var paragraphe in Nuit1.Prologue)
+        @foreach (var paragraphe in Vm.Prologue)
         {
             <p>@paragraphe</p>
         }
@@ -32,6 +32,6 @@
 </section>
 
 @code {
-    private static string NumeroDeNuit => Nuit1.Titre.Split(" · ")[0];
-    private static string NomDeNuit => Nuit1.Titre.Split(" · ") is [_, var nom, ..] ? nom : Nuit1.Titre;
+    private string NumeroDeNuit => Vm.Nuit?.Contenu.Numeral ?? Nuit1.Contenu.Numeral;
+    private string NomDeNuit => Vm.Nuit?.Contenu.Nom ?? Nuit1.Contenu.Nom;
 }

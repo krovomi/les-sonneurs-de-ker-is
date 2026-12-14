@@ -163,8 +163,25 @@
                             {
                                 <button class="bouton principal grand" @onclick="() => _murmureVisible = true">Lire mon murmure</button>
                             }
+                            else if (v.Pacte is { } offre)
+                            {
+                                <blockquote class="secret ahes">@offre</blockquote>
+                                <p class="aide-passage">Le but caché, si vous signez : @Pacte.But</p>
+                                <div class="choix-deux">
+                                    <button class="bouton danger" @onclick="Tel.SignerPacteAsync">
+                                        Signer avec Ahès<small>deux souffles tout de suite, et la place d'une note</small>
+                                    </button>
+                                    <button class="bouton discret" @onclick="Tel.RefuserPacteAsync">
+                                        Refuser<small>Ahès s'en va, et n'en reparle plus</small>
+                                    </button>
+                                </div>
+                            }
                             else
                             {
+                                @if (v.SecretDuPacte is { } dit)
+                                {
+                                    <blockquote class="secret ahes">@dit</blockquote>
+                                }
                                 <blockquote class="secret">@murmure</blockquote>
                                 <div class="choix-deux">
                                     <button class="bouton principal" @onclick="Tel.GarderMurmureAsync">
@@ -212,6 +229,16 @@
                                         <span>@devoile.Voeu</span>
                                         <em>@(devoile.Accompli ? "Accompli : un autocollant d'héritage à son nom." : "Pas cette nuit.")</em>
                                     </li>
+                                }
+                            </ul>
+                        }
+                        @if (v.PactesFin is { Count: > 0 } pactes)
+                        {
+                            <h2>Les pactes d'Ahès</h2>
+                            <ul class="voeux pactes">
+                                @foreach (var p in pactes)
+                                {
+                                    <li>@p</li>
                                 }
                             </ul>
                         }

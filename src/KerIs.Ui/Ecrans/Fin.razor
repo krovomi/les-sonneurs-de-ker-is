@@ -21,8 +21,27 @@
     </ul>
     }
 
+    @if (Vm.PactesDevoiles.Count > 0)
+    {
+        <h2>Les pactes d'Ahès</h2>
+        <ul class="voeux pactes">
+            @foreach (var p in Vm.PactesDevoiles)
+            {
+                <li>@p</li>
+            }
+        </ul>
+    }
+
     <div class="ligne-boutons">
         <button class="bouton discret" @onclick="() => Vm.Ouvrir(Panneau.Recit)">Relire la nuit</button>
-        <button class="bouton principal grand" @onclick="Vm.Rejouer">Rejouer</button>
+        @if (Vm.PeutContinuerApresDefaite)
+        {
+            <button class="bouton discret" @onclick="Vm.ContinuerLaCampagneAsync">Laisser @Grammaire.Dans(Vm.Nuit!.Faubourg.Nom) à la mer et continuer</button>
+            <button class="bouton principal grand" @onclick="Vm.Rejouer">Rejouer la nuit</button>
+        }
+        else
+        {
+            <button class="bouton principal grand" @onclick="Vm.Rejouer">@(Vm.Gagnee && Vm.Nuit?.Contenu.Numero < Campagne.NombreDeNuits ? "Vers la nuit suivante" : "Retour à l'accueil")</button>
+        }
     </div>
 </section>

@@ -101,6 +101,18 @@ public sealed class Sonneur(int numero, string nom, Note noteDeNaissance, string
 
     /// <summary>Son pouvoir à lui, tiré au début de la nuit.</summary>
     public Don Don { get; internal set; }
+
+    /// <summary>L'Air pour plonger (coffret des Noyés) : il en coûte un à chaque marée passée sous l'eau.</summary>
+    public int Air { get; internal set; }
+
+    /// <summary>Sous l'eau, dans la ville engloutie, sous le lieu d'où il a plongé.</summary>
+    public bool SousLeau { get; internal set; }
+
+    /// <summary>À court d'air, il est devenu un Revenant : il voit le passé mais ne parle plus aux vivants, jusqu'à l'Appel.</summary>
+    public bool Revenant { get; internal set; }
+
+    /// <summary>Les murmures qu'il a gardés pour lui cette nuit : Ahès s'en souvient.</summary>
+    public int MurmuresGardes { get; internal set; }
 }
 
 public enum FaceDe { Perle, Cloche, Ecume, Vague }
@@ -139,10 +151,31 @@ public enum PaquetRessac { Calme, Houle, Tempete }
 /// <summary>La carte tirée à chaque ressac, dans le paquet de la marée en cours.</summary>
 public sealed record CarteRessac(TypeRessac Type, string Titre, string Texte, PaquetRessac Paquet = PaquetRessac.Calme);
 
-/// <summary>Un chant des cloches : une suite de notes et son effet.</summary>
-public sealed record Chant(string Id, string Nom, IReadOnlyList<Note> Notes, string Effet)
+/// <summary>
+/// Un chant des cloches : une suite de notes et son effet. <paramref name="Accords"/> donne les places (à partir de 0)
+/// où une note et la suivante se frappent ensemble, à deux mains.
+/// </summary>
+public sealed record Chant(string Id, string Nom, IReadOnlyList<Note> Notes, string Effet, IReadOnlyList<int>? Accords = null)
 {
-    public string Partition => Domain.Notes.Partition(Notes);
+    public IReadOnlyList<int> PlacesDAccord => Accords ?? [];
+
+    /// <summary>Les frappes du chant : une note seule, ou deux notes ensemble pour un accord.</summary>
+    public IReadOnlyList<IReadOnlyList<Note>> Frappes
+    {
+        get
+        {
+            var frappes = new List<IReadOnlyList<Note>>();
+            for (var i = 0; i < Notes.Count; i++)
+            {
+                if (PlacesDAccord.Contains(i) && i + 1 < Notes.Count) { frappes.Add([Notes[i], Notes[i + 1]]); i++; }
+                else frappes.Add([Notes[i]]);
+            }
+            return frappes;
+        }
+    }
+
+    /// <summary>« Ré Do+La Sol Ré » : un accord s'écrit avec un plus.</summary>
+    public string Partition => string.Join(" ", Frappes.Select(f => string.Join("+", f.Select(Domain.Notes.Nom))));
 }
 
 public static class Chants
@@ -150,6 +183,9 @@ public static class Chants
     public static Chant Reflux { get; } = new("reflux", "Reflux", [Note.Re, Note.Fa, Note.La], "La marée baisse d'un cran. Une fois par nuit.");
     public static Chant Appel { get; } = new("appel", "Appel", [Note.Sol, Note.Sol, Note.Re], "Là où vous êtes, les habitants n'ont plus de méfiance.");
     public static Chant Eveil { get; } = new("eveil", "Éveil", [Note.La, Note.Si, Note.Do, Note.Re], "Un souvenir pris par la mer revient, ancré. Celui qui garde une note revient d'abord.");
+
+    /// <summary>L'effet de l'Appel avec le coffret des Noyés : il rappelle aussi les Revenants.</summary>
+    public const string AppelDesNoyes = "Là où vous êtes, les habitants n'ont plus de méfiance, et les Revenants reviennent parmi les vivants.";
 
     /// <summary>Les chants gravés sur la carte de Sonneur, connus dès la première nuit.</summary>
     public static IReadOnlyList<Chant> Graves { get; } = [Reflux, Appel, Eveil];

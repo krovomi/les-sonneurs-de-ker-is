@@ -22,6 +22,15 @@ public static class Nuit1
 
     public const string LieuDeDepart = "cathedrale";
 
+    /// <summary>La nuit 1 telle que la campagne la joue.</summary>
+    public static ContenuNuit Contenu => new(1, Titre, Ouverture, LieuDeDepart, Lieux, Habitants, Mensonges, Rumeurs,
+        [
+            new("gwen_yann", "Faire parler Gwen de son fils Yann."),
+            new("roi", "Obtenir un souvenir du roi Gradlon."),
+            new("morgane_cle", "Faire raconter à Morgane la nuit de la clé d'or."),
+        ],
+        Faubourg: "port");
+
     /// <summary>Notes de naissance des Sonneurs, dans l'ordre des joueurs.</summary>
     public static IReadOnlyList<Note> NotesDeNaissance { get; } = [Note.Re, Note.La, Note.Sol, Note.Do, Note.Fa];
 

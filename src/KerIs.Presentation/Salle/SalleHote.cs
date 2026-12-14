@@ -34,6 +34,7 @@ public sealed class SalleHote(TableViewModel table, ICanalSalle canal) : IRecept
     private readonly List<Appareil> _appareils = [];
     private readonly Dictionary<int, string> _places = [];
     private readonly Dictionary<string, SecretVue> _secrets = [];
+    private readonly Dictionary<string, string> _secretsDuPacte = [];
     private readonly Dictionary<string, string> _erreurs = [];
     private CancellationTokenSource? _vie;
     private bool _diffusionPrevue;
@@ -128,6 +129,7 @@ public sealed class SalleHote(TableViewModel table, ICanalSalle canal) : IRecept
         _appareils.Clear();
         _places.Clear();
         _secrets.Clear();
+        _secretsDuPacte.Clear();
         _erreurs.Clear();
         table.DefinirJoueursRelies([]);
         Notifier();
@@ -251,9 +253,11 @@ public sealed class SalleHote(TableViewModel table, ICanalSalle canal) : IRecept
                 return null;
             case ActionsTelephone.GarderMurmure:
                 await table.RecevoirMurmureDuTelephoneAsync(moi, garder: true);
+                _secretsDuPacte.Remove(a.Jeton);
                 return null;
             case ActionsTelephone.DireMurmure:
                 await table.RecevoirMurmureDuTelephoneAsync(moi, garder: false);
+                _secretsDuPacte.Remove(a.Jeton);
                 return null;
             case ActionsTelephone.Prevoir when sonneur is not null && c.Type is { } type:
                 return table.PrevoirPour(sonneur, type, c.Cible ?? "", c.Souvenir ?? -1);
@@ -270,6 +274,9 @@ public sealed class SalleHote(TableViewModel table, ICanalSalle canal) : IRecept
                 return null;
             case ActionsTelephone.GarderSecret:
                 _secrets.Remove(a.Jeton);
+                return null;
+            case ActionsTelephone.SignerPacte or ActionsTelephone.RefuserPacte:
+                if (table.RepondreAuPacteDuTelephone(moi, c.Action == ActionsTelephone.SignerPacte) is { } dit) _secretsDuPacte[a.Jeton] = dit;
                 return null;
             default:
                 return null;
@@ -439,7 +446,7 @@ public sealed class SalleHote(TableViewModel table, ICanalSalle canal) : IRecept
         var sonneur = moi is { } m && enCours ? table.SonneurDuJoueur(m) : null;
 
         string ecran, titre;
-        string? murmure = null, murmurePour = null;
+        string? murmure = null, murmurePour = null, pacte = null;
         PasVue? pas = null;
         int? secondes = null;
         IReadOnlyList<ChoixVue> choix = [];
@@ -473,6 +480,7 @@ public sealed class SalleHote(TableViewModel table, ICanalSalle canal) : IRecept
                     {
                         murmure = n.TexteDuMurmure;
                         titre = "Un murmure monte des cloches, pour vous seul.";
+                        if (n.PacteEnAttente(sonneur) is not null) pacte = Pacte.Offre;
                     }
                     else titre = murmurePour is null ? "Les murmures passent de main en main." : $"Le murmure va à {murmurePour}.";
                     break;
@@ -537,7 +545,10 @@ public sealed class SalleHote(TableViewModel table, ICanalSalle canal) : IRecept
             fin ? table.FinTitre : null,
             fin ? table.FinTexte : null,
             fin ? table.Voeux : [],
-            _erreurs.GetValueOrDefault(jeton));
+            _erreurs.GetValueOrDefault(jeton),
+            pacte,
+            table.Ecran == Ecran.Murmure ? _secretsDuPacte.GetValueOrDefault(jeton) : null,
+            fin ? table.PactesDevoiles : null);
     }
 
     private static string Detail(DescriptionAppareil d) =>

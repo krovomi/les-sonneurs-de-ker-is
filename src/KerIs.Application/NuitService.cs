@@ -22,9 +22,9 @@ public sealed class NuitService(IFabriqueConteur fabrique)
     public IReadOnlyList<LigneDeRecit> Recit => _recit;
 
     public Task<IReadOnlyList<LigneDeRecit>> CommencerAsync(IReadOnlyList<string> noms, int graine, ReglagesConteur? reglages = null,
-        int nuitDeLaCampagne = Nuit.NuitDesSurprises, CancellationToken ct = default)
+        int nuitDeLaCampagne = Nuit.NuitDesSurprises, CancellationToken ct = default, EtatCampagne? campagne = null)
     {
-        var nuit = new Nuit(noms, new HasardGraine(graine), nuitDeLaCampagne);
+        var nuit = new Nuit(noms, new HasardGraine(graine), nuitDeLaCampagne, Campagne.Nuit(nuitDeLaCampagne), campagne);
         _conteur = fabrique.Creer(reglages);
         _recit.Clear();
         Nuit = nuit;
@@ -41,6 +41,11 @@ public sealed class NuitService(IFabriqueConteur fabrique)
     public Task<IReadOnlyList<LigneDeRecit>> LaisserMonterLaMareeAsync(CancellationToken ct = default) => Jouer(n => n.LaisserMonterLaMaree(), ct);
     public Task<IReadOnlyList<LigneDeRecit>> RepondreAuDernierMotAsync(bool sauver, CancellationToken ct = default) => Jouer(n => n.RepondreAuDernierMot(sauver), ct);
     public Task<IReadOnlyList<LigneDeRecit>> FouillerAsync(int sonneur, CancellationToken ct = default) => Jouer(n => n.Fouiller(sonneur), ct);
+    public Task<IReadOnlyList<LigneDeRecit>> JouerAccordAsync(Note premiere, Note seconde, CancellationToken ct = default) => Jouer(n => n.JouerAccord(premiere, seconde), ct);
+
+    /// <summary>La réponse au pacte d'Ahès : rien n'est raconté, personne ne doit savoir.</summary>
+    public void RepondreAuPacte(int sonneur, bool signer) => (Nuit ?? throw PasDeNuit()).RepondreAuPacte(sonneur, signer);
+
     public Task<IReadOnlyList<LigneDeRecit>> EcouterAsync(int sonneur, string habitant, CancellationToken ct = default) => Jouer(n => n.Ecouter(sonneur, habitant), ct);
 
     // ------------------------------------------------------------------ Le Pas en secret
@@ -92,6 +97,7 @@ public sealed class NuitService(IFabriqueConteur fabrique)
             {
                 SouvenirConfie c => (c.Habitant, c.Souvenir),
                 SouvenirRevenu r => (r.Habitant, r.Souvenir),
+                SouvenirRepeche p => (p.Habitant, p.Souvenir),
                 _ => (null, null),
             };
             if (h is not null) lignes.Add(new LigneDeRecit($"{h.Nom} : « {s!.Texte} »", TonRecit.Souvenir));

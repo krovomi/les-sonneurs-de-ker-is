@@ -26,6 +26,7 @@ public static class Decor
         "quai" => (74, 60),
         "ecluse" => (27, 72),
         "port" => (58, 86),
+        "tour" => (84, 12),
         _ => (altitude % 2 == 0 ? 35 : 68, 88 - altitude * 12.5),
     };
 

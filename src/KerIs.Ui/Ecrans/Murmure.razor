@@ -22,8 +22,25 @@
             <p class="aide-passage">Un murmure monte des cloches, pour @sonneur.Nom seul.</p>
             <button class="bouton principal grand" @onclick="Vm.VoirMurmure">Lire mon murmure</button>
         }
+        else if (Vm.PacteDuMurmure is not null)
+        {
+            <blockquote class="secret ahes">@Pacte.Offre</blockquote>
+            <p class="aide-passage">Le but caché, si vous signez : @Pacte.But</p>
+            <div class="choix-deux">
+                <button class="bouton danger" @onclick="() => Vm.RepondreAuPacte(true)">
+                    Signer avec Ahès<small>deux souffles tout de suite, et la place d'une note</small>
+                </button>
+                <button class="bouton discret" @onclick="() => Vm.RepondreAuPacte(false)">
+                    Refuser<small>Ahès s'en va, et n'en reparle plus</small>
+                </button>
+            </div>
+        }
         else
         {
+            @if (Vm.SecretDuPacte is { } dit)
+            {
+                <blockquote class="secret ahes">@dit</blockquote>
+            }
             <blockquote class="secret">@n.TexteDuMurmure</blockquote>
             <div class="choix-deux">
                 <button class="bouton principal" disabled="@Vm.Occupe" @onclick="Vm.GarderMurmureAsync">
