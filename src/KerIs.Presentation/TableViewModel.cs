@@ -8,7 +8,7 @@ namespace KerIs.Presentation;
 public enum Ecran { Accueil, Prologue, Voeux, Murmure, PasPassage, PasChoix, Devoilement, Glas, DernierMot, Fin }
 
 /// <summary>Ce qui peut s'ouvrir par-dessus l'écran : le récit, le carnet, les signes, les règles.</summary>
-public enum Panneau { Aucun, Recit, Carnet, Signes, Regles, Appareils }
+public enum Panneau { Aucun, Recit, Carnet, Signes, Regles, Appareils, Habitants }
 
 /// <summary>Une action proposée pendant le choix secret.</summary>
 public sealed record OptionAction(TypeAction Type, string Cible, string Libelle, int Cout, bool Possible, int Souvenir = -1);

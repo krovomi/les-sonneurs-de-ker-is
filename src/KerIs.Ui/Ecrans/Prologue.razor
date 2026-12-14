@@ -12,6 +12,22 @@
             <p>@paragraphe</p>
         }
     </div>
+    <section class="qui" aria-labelledby="titre-qui">
+        <h2 id="titre-qui">Ceux qui vous attendent</h2>
+        <ul class="qui-liste">
+            @foreach (var (p, _) in Personnages.DeLaNuit(Nuit1.Habitants()))
+            {
+                <li>
+                    @if (Decor.Portrait(p.Id) is { } img)
+                    {
+                        <img src="@img" alt="" />
+                    }
+                    <span><strong>@p.Nom</strong>, @p.AgeEnLettres, @p.Metier<br /><em>@p.Accroche</em></span>
+                </li>
+            }
+        </ul>
+        <button class="lien" @onclick="() => Vm.Ouvrir(Panneau.Habitants)">Lire leurs fiches</button>
+    </section>
     @if (Vm.Nuit is { } n)
     {
         <section class="dons" aria-labelledby="titre-dons">
