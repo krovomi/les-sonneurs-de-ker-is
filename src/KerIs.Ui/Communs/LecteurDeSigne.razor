@@ -1,0 +1,80 @@
+@* La lecture d'une carte par l'appareil photo : le code imprimé à côté du signe, dans la même encre, n'apparaît qu'avec lui. *@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@if (_ouvert)
+{
+    <div class="lecteur-signe">
+        <video @ref="_video" playsinline muted aria-label="Ce que voit l'appareil photo"></video>
+        <p class="consigne">@(_message ?? "Montrez la carte révélée, le petit code bien dans le cadre.")</p>
+        <button class="bouton discret" @onclick="FermerAsync">Toucher le signe à la main</button>
+    </div>
+}
+else
+{
+    <button class="bouton lire-photo" disabled="@(!Actif)" @onclick="Ouvrir">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+        Lire la carte avec l'appareil photo
+    </button>
+}
+
+@code {
+    [Parameter] public bool Actif { get; set; }
+    [Parameter] public EventCallback<Signe> Lu { get; set; }
+
+    private bool _ouvert;
+    private bool _demarrer;
+    private string? _message;
+    private ElementReference _video;
+    private DotNetObjectReference<LecteurDeSigne>? _moi;
+
+    private void Ouvrir()
+    {
+        _ouvert = true;
+        _demarrer = true;
+        _message = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool premier)
+    {
+        if (!_demarrer) return;
+        _demarrer = false;
+        _moi ??= DotNetObjectReference.Create(this);
+        try { await Js.InvokeVoidAsync("kerisCamera.lire", _video, _moi); }
+        catch (JSException) { _message = "L'appareil photo n'est pas disponible ici. Touchez le signe à la main."; StateHasChanged(); }
+    }
+
+    [JSInvokable("Lu")]
+    public async Task<bool> LuAsync(string texte)
+    {
+        if (Signes.DepuisCode(texte) is not { } signe)
+        {
+            _message = "Ce code n'est pas celui d'une carte de Kêr-Is.";
+            await InvokeAsync(StateHasChanged);
+            return false;
+        }
+        _ouvert = false;
+        await InvokeAsync(StateHasChanged);
+        await Lu.InvokeAsync(signe);
+        return true;
+    }
+
+    [JSInvokable("Impossible")]
+    public async Task ImpossibleAsync(string raison)
+    {
+        _message = raison;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task FermerAsync()
+    {
+        _ouvert = false;
+        try { await Js.InvokeVoidAsync("kerisCamera.arreter"); } catch (JSException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await Js.InvokeVoidAsync("kerisCamera.arreter"); } catch (JSException) { } catch (JSDisconnectedException) { } catch (InvalidOperationException) { }
+        _moi?.Dispose();
+    }
+}

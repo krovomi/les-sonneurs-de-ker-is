@@ -51,7 +51,7 @@ public sealed partial class Nuit
         faits.AddRange(IndicesDOubli());
         faits.AddRange(IndicesDeLiens());
         faits.AddRange(IndicesDeMer());
-        faits.AddRange(Nuit1.Rumeurs);
+        faits.AddRange(Contenu.Rumeurs);
         return faits;
     }
 }

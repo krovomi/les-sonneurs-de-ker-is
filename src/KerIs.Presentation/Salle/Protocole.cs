@@ -46,7 +46,8 @@ public sealed record LieuVue(string Id, string Nom, int Eau, bool Englouti, bool
 /// <summary>Le choix secret d'un Sonneur, tel que son téléphone le montre.</summary>
 public sealed record PasVue(int Sonneur, string NomSonneur, bool Duo, string Roles, int Souffles, int Restants, bool Valide,
     string Depart, string Arrivee, IReadOnlyList<LieuVue> Lieux, IReadOnlyList<PasPrevu> Plan, bool PeutFouiller,
-    string Don = "", string? Vision = null, bool MarcheOfferte = false, int Maree = 1);
+    string Don = "", string? Vision = null, bool MarcheOfferte = false, int Maree = 1,
+    IReadOnlyList<OptionAction>? Autres = null, string? Etat = null);
 
 /// <summary>Où en est chaque Sonneur pendant le Pas : on voit qui a validé, jamais ce qu'il a prévu.</summary>
 public sealed record ChoixVue(string Sonneur, bool Valide, bool SurTelephone);
@@ -82,7 +83,10 @@ public sealed record VueTelephone(
     string? FinTitre,
     string? FinTexte,
     IReadOnlyList<VoeuDevoile> VoeuxFin,
-    string? Erreur);
+    string? Erreur,
+    string? Pacte = null,
+    string? SecretDuPacte = null,
+    IReadOnlyList<string>? PactesFin = null);
 
 /// <summary>Ce qu'un téléphone demande à la tablette.</summary>
 public sealed record CommandeTelephone(
@@ -105,6 +109,7 @@ public static class ActionsTelephone
     public const string GarderMurmure = "garderMurmure", DireMurmure = "direMurmure";
     public const string Prevoir = "prevoir", Retirer = "retirer", Valider = "valider";
     public const string LireSigne = "lireSigne", DireSecret = "direSecret", GarderSecret = "garderSecret";
+    public const string SignerPacte = "signerPacte", RefuserPacte = "refuserPacte";
 }
 
 /// <summary>L'enveloppe de tous les messages : une vue (tablette vers téléphone), une commande (téléphone vers tablette), ou un refus.</summary>

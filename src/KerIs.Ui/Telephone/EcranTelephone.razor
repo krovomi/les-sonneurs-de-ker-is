@@ -163,8 +163,25 @@
                             {
                                 <button class="bouton principal grand" @onclick="() => _murmureVisible = true">Lire mon murmure</button>
                             }
+                            else if (v.Pacte is { } offre)
+                            {
+                                <blockquote class="secret ahes">@offre</blockquote>
+                                <p class="aide-passage">Le but caché, si vous signez : @Pacte.But</p>
+                                <div class="choix-deux">
+                                    <button class="bouton danger" @onclick="Tel.SignerPacteAsync">
+                                        Signer avec Ahès<small>deux souffles tout de suite, et la place d'une note</small>
+                                    </button>
+                                    <button class="bouton discret" @onclick="Tel.RefuserPacteAsync">
+                                        Refuser<small>Ahès s'en va, et n'en reparle plus</small>
+                                    </button>
+                                </div>
+                            }
                             else
                             {
+                                @if (v.SecretDuPacte is { } dit)
+                                {
+                                    <blockquote class="secret ahes">@dit</blockquote>
+                                }
                                 <blockquote class="secret">@murmure</blockquote>
                                 <div class="choix-deux">
                                     <button class="bouton principal" @onclick="Tel.GarderMurmureAsync">
@@ -212,6 +229,16 @@
                                         <span>@devoile.Voeu</span>
                                         <em>@(devoile.Accompli ? "Accompli : un autocollant d'héritage à son nom." : "Pas cette nuit.")</em>
                                     </li>
+                                }
+                            </ul>
+                        }
+                        @if (v.PactesFin is { Count: > 0 } pactes)
+                        {
+                            <h2>Les pactes d'Ahès</h2>
+                            <ul class="voeux pactes">
+                                @foreach (var p in pactes)
+                                {
+                                    <li>@p</li>
                                 }
                             </ul>
                         }
@@ -287,12 +314,13 @@
                         break;
 
                     case "signes":
-                        <p>Chaque grève fouillée donne une carte, et une lecture pour toute la table. Mouillez la carte noyée avec l'éponge ou réchauffez la carte de braise entre vos mains, puis touchez le signe apparu. Sans la boîte, touchez le signe de votre choix. Son secret de la nuit s'affiche ici, pour vous seul.</p>
+                        <p>Chaque grève fouillée donne une carte, et une lecture pour toute la table. Mouillez la carte noyée avec l'éponge ou réchauffez la carte de braise entre vos mains, puis montrez-la à l'appareil photo ou touchez le signe apparu. Sans la boîte, touchez le signe de votre choix. Son secret de la nuit s'affiche ici, pour vous seul.</p>
                         <p class="consigne">@(vp.Lectures switch { 0 => "Aucune carte à lire : fouillez la grève pendant le Pas.", 1 => "1 carte à lire.", var k => $"{k} cartes à lire." })</p>
                         @if (!vp.SignesPossibles && vp.Lectures > 0)
                         {
                             <p class="vide">On lit les signes pendant les murmures, les pas, le dévoilement ou le glas.</p>
                         }
+                        <LecteurDeSigne Actif="vp.SignesPossibles" Lu="s => Tel.LireSigneAsync(s)" />
                         <div class="grille-signes">
                             @foreach (var s in Signes.Tous)
                             {

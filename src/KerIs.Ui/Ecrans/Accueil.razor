@@ -42,15 +42,24 @@
     <section class="carte" aria-labelledby="titre-nuit">
         <h2 id="titre-nuit">Quelle nuit de la campagne ?</h2>
         <div class="cloches" role="radiogroup" aria-labelledby="titre-nuit">
-            @for (var i = 1; i <= Nuit.NuitDesSurprises; i++)
+            @for (var i = 1; i <= Campagne.NombreDeNuits; i++)
             {
                 var nuit = i;
+                var gagnee = Vm.EtatCampagne.Gagnees.Contains(nuit);
+                var coffret = Campagne.CoffretDe(nuit) is not null;
                 <button role="radio" aria-checked="@(Vm.NuitDeLaCampagne == nuit ? "true" : "false")"
-                        class="cloche-nombre @(Vm.NuitDeLaCampagne == nuit ? "choisie" : "")"
-                        @onclick="() => Vm.ChoisirNuit(nuit)">@(nuit == Nuit.NuitDesSurprises ? $"{nuit}+" : $"{nuit}")</button>
+                        class="cloche-nombre @(Vm.NuitDeLaCampagne == nuit ? "choisie" : "") @(gagnee ? "gagnee" : "") @(coffret ? "coffret" : "")"
+                        aria-label="@($"Nuit {nuit}{(coffret ? ", avec un coffret scellé" : "")}{(gagnee ? ", gagnée" : "")}")"
+                        @onclick="() => Vm.ChoisirNuit(nuit)">@nuit</button>
             }
         </div>
+        <p class="titre-nuit">@Vm.TitreDeLaNuit</p>
         <p class="composition">@Vm.ReglesDeLaNuit</p>
+        <p class="aide">@Vm.TexteCampagne Les nuits marquées d'un sceau ouvrent un coffret.</p>
+        @if (Vm.EtatCampagne.Gagnees.Count > 0 || Vm.EtatCampagne.Noyes.Count > 0)
+        {
+            <button class="bouton discret" @onclick="Vm.NouvelleCampagneAsync">Recommencer la campagne</button>
+        }
     </section>
 
     <SalleTablette Vm="Vm" />

@@ -30,6 +30,7 @@ public sealed partial class Nuit
                 ev.AddRange(BaisserEauLaPlusHaute());
                 break;
         }
+        ev.AddRange(OffrirLesPactes());
         return ev;
     }
 
@@ -44,6 +45,7 @@ public sealed partial class Nuit
         (menteur.Rang, autre.Rang) = (autre.Rang, menteur.Rang);
     }
 
-    private Chant FragmentActuel() => new("fragment", "Fragment du Chant de Kêr-Is",
-        SouvenirsANote.OrderBy(s => s.Rang).Select(s => s.Note!.Value).ToList(), "La mer recule. La nuit est gagnée.");
+    private Chant FragmentActuel() => new("fragment", Contenu.Numero == Campagne.Finale ? "Le Chant de Kêr-Is" : "Fragment du Chant de Kêr-Is",
+        SouvenirsANote.OrderBy(s => s.Rang).Select(s => s.Note!.Value).ToList(), "La mer recule. La nuit est gagnée.",
+        [.. Contenu.RangsDAccord.Select(r => r - 1)]);
 }

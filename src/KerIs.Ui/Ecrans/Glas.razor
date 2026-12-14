@@ -15,7 +15,7 @@
                 var jouee = note;
                 var offrant = n.Sonneurs.FirstOrDefault(s => s.NoteDeNaissance == jouee && !s.NoteOfferteJouee);
                 var etiquette = offrant is null ? "payante" : $"offerte par {offrant.Nom}";
-                <button class="cloche-note @(offrant is null ? "" : "offerte")" disabled="@Vm.Occupe"
+                <button class="cloche-note @(offrant is null ? "" : "offerte") @(Vm.AccordEnCours == jouee ? "en-accord" : "")" disabled="@Vm.Occupe"
                         aria-label="@($"{Notes.Nom(jouee)}, {etiquette}")"
                         @onclick="() => Vm.JouerNoteAsync(jouee)">
                     <svg viewBox="0 0 300 300" aria-hidden="true"><use href="#signe-cloche" /></svg>
@@ -28,6 +28,15 @@
         {
             <p class="don">@chanteuse.Nom, la Chanteuse, rattrape une fausse note une fois par nuit.</p>
         }
+        @if (n.AvecAccords)
+        {
+            <div class="accord">
+                <button class="bouton @(Vm.ModeAccord ? "principal" : "discret")" aria-pressed="@(Vm.ModeAccord ? "true" : "false")" @onclick="Vm.BasculerAccord">
+                    @(Vm.ModeAccord ? (Vm.AccordEnCours is { } p ? $"Accord : {Notes.Nom(p)} et… touchez la seconde cloche" : "Accord : touchez deux cloches") : "Frapper un accord, à deux mains")
+                </button>
+                <p class="aide">La forme du fragment : @Vm.FormeDuFragment. Là où deux notes sont liées, elles se frappent ensemble.</p>
+            </div>
+        }
         <p class="aide">Une note offerte ne coûte rien. Sinon, elle coûte un jeton cloche, puis un souffle gardé. Une suite qui ne mène à aucun chant est une fausse note : la marée monte.</p>
         <p class="suite" aria-live="polite">@(Vm.Suite == "" ? "Aucune note en cours." : $"Notes en cours : {Vm.Suite}")</p>
 
@@ -37,14 +46,14 @@
                 <article class="chant">
                     <h2>@chant.Nom</h2>
                     <p class="partition">@chant.Partition</p>
-                    <p>@chant.Effet</p>
+                    <p>@(chant == Chants.Appel && n.AvecPlongee ? Chants.AppelDesNoyes : chant.Effet)</p>
                 </article>
             }
             <article class="chant fragment @(n.FragmentConnu ? "connu" : "")">
                 <h2>Le fragment</h2>
                 @if (n.FragmentConnu)
                 {
-                    <p>Les cinq notes sont retrouvées. Sonnez-les dans l'ordre que vous avez deviné.</p>
+                    <p>Les @n.Fragment.Notes.Count notes sont retrouvées. Sonnez-les dans l'ordre que vous avez deviné@(n.AvecAccords ? ", accords compris" : "").</p>
                 }
                 else
                 {
@@ -57,7 +66,7 @@
         {
             <section class="dernier-glas" aria-labelledby="titre-dernier-glas">
                 <h2 id="titre-dernier-glas">Le Dernier Glas</h2>
-                <p>Quitte ou double : sonnez les cinq notes du fragment, en devinant celles qui manquent. Juste, la nuit est gagnée. Faux, la mer gagne.</p>
+                <p>Quitte ou double : sonnez les @n.Fragment.Notes.Count notes du fragment, en devinant celles qui manquent. Juste, la nuit est gagnée. Faux, la mer gagne.</p>
                 @if (!Vm.ComposeurOuvert)
                 {
                     <button class="bouton danger" @onclick="Vm.OuvrirComposeur">Composer le Dernier Glas</button>
@@ -65,7 +74,7 @@
                 else
                 {
                     <div class="composeur">
-                        @for (var place = 0; place < 5; place++)
+                        @for (var place = 0; place < Vm.DernierGlas.Count; place++)
                         {
                             var p = place;
                             <fieldset class="place">

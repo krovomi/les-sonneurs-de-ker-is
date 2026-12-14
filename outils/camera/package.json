@@ -1,0 +1,12 @@
+{
+  "name": "keris-camera",
+  "private": true,
+  "description": "La lecture des signes par l'appareil photo, pour Les Sonneurs de Kêr-Is : BarcodeDetector quand le navigateur l'a, jsQR sinon, rassemblés en un seul fichier.",
+  "scripts": {
+    "build": "esbuild camera.src.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof \"--banner:js=/* Les Sonneurs de Kêr-Is, lecture des signes. Contient jsQR (licence Apache-2.0). */\" --outfile=../../src/KerIs.Ui/wwwroot/camera.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsqr": "1.4.0"
+  }
+}

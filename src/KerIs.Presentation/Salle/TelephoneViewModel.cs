@@ -112,6 +112,8 @@ public sealed class TelephoneViewModel(ICanalSalle canal, IAppareilLocal apparei
     public Task LireSigneAsync(Signe signe) => CommanderAsync(new(ActionsTelephone.LireSigne, Signe: signe));
     public Task DireSecretAsync() => CommanderAsync(new(ActionsTelephone.DireSecret));
     public Task GarderSecretAsync() => CommanderAsync(new(ActionsTelephone.GarderSecret));
+    public Task SignerPacteAsync() => CommanderAsync(new(ActionsTelephone.SignerPacte));
+    public Task RefuserPacteAsync() => CommanderAsync(new(ActionsTelephone.RefuserPacte));
 
     public void FermerErreur() { ErreurFermee = Vue?.Erreur; Notifier(); }
 

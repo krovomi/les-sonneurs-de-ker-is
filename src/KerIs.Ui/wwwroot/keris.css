@@ -767,6 +767,22 @@ h1, h2 { text-wrap: balance; }
 }
 .sablier-mot.presse { color: var(--safran-clair); }
 
+/* ---------------------------------------------------------------- Nuits 2 à 12 : coffrets, plongée, Ahès, accords */
+.cloche-nombre.coffret { box-shadow: inset 0 0 0 2px rgba(212, 169, 79, .55); }
+.cloche-nombre.gagnee::after { content: "✓"; font-size: .7em; margin-left: .15em; color: #8fd3c1; }
+.titre-nuit { font-family: "Cormorant Unicase", serif; font-size: 1.25rem; color: #d4a94f; margin: .6rem 0 .2rem; }
+.secret.ahes { border-color: #9b6bd3; background: rgba(155, 107, 211, .12); }
+.etat-sonneur { color: #8fd3c1; font-style: italic; margin: .4rem 0; }
+.bouton.autre { display: flex; align-items: center; gap: .4rem; width: 100%; margin-bottom: .4rem; text-align: left; }
+.accord { margin: .8rem 0; }
+.cloche-note.en-accord { outline: 3px solid #d4a94f; outline-offset: 2px; }
+.pactes li { border-left: 3px solid #9b6bd3; padding-left: .6rem; }
+
+/* La lecture des cartes par l'appareil photo */
+.bouton.lire-photo { display: inline-flex; align-items: center; gap: .55rem; margin-top: .8rem; border: 1px solid rgba(212, 169, 79, .55); background: rgba(212, 169, 79, .08); color: var(--laiton-clair); }
+.bouton.lire-photo svg { width: 1.3rem; height: 1.3rem; }
+.lecteur-signe { margin-top: .8rem; display: grid; gap: .6rem; justify-items: center; }
+.lecteur-signe video { width: min(100%, 22rem); aspect-ratio: 1; object-fit: cover; border-radius: var(--rayon); border: 2px solid var(--laiton); box-shadow: var(--ombre), inset 0 0 0 1px rgba(143, 211, 193, .4); background: var(--eau); }
 /* ---------------------------------------------------------------- Les habitants : vignettes du prologue et fiches */
 .qui { margin: 1.4rem 0 .4rem; }
 .qui h2 { font-size: 1.25rem; color: var(--laiton); margin: 0 0 .6rem; }

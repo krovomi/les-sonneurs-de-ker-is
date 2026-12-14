@@ -44,6 +44,10 @@ public sealed partial class Nuit
     /// <summary>Là où le Sonneur sera après ses marches prévues : c'est là qu'il pourra parler, ancrer ou fouiller.</summary>
     public string LieuPrevu(int sonneur) => PlanDe(sonneur).LastOrDefault(a => a.Type == TypeAction.Marcher)?.Cible ?? SonneurDe(sonneur).LieuId;
 
+    /// <summary>Vrai si, après ses pas prévus, le Sonneur sera sous l'eau.</summary>
+    public bool SousLeauPrevu(int sonneur) => PlanDe(sonneur).Aggregate(SonneurDe(sonneur).SousLeau,
+        (sous, a) => a.Type == TypeAction.Plonger || (a.Type != TypeAction.Remonter && sous));
+
     /// <summary>L'ordre de la marée : à chaque marée, un autre Sonneur ouvre le dévoilement.</summary>
     public IReadOnlyList<Sonneur> OrdreDeMaree()
     {
@@ -57,8 +61,41 @@ public sealed partial class Nuit
         Exiger(Phase.Pas);
         var s = SonneurDe(numero);
         if (_choisis.Contains(numero)) throw new KerIsException("deja_choisi", $"{s.Nom} a déjà choisi ses pas.");
+        var sous = SousLeauPrevu(numero);
+        if (sous && type is not (TypeAction.Remonter or TypeAction.Repecher or TypeAction.Aider))
+            throw new KerIsException("sous_l_eau", $"{s.Nom} sera sous l'eau : il faut d'abord remonter.");
+        if (s.Revenant && type is not (TypeAction.Marcher or TypeAction.Repecher))
+            throw new KerIsException("revenant", $"{s.Nom} est un Revenant : il marche et repêche, mais ne touche plus aux vivants. L'Appel peut le rappeler.");
         switch (type)
         {
+            case TypeAction.Plonger:
+                if (!AvecPlongee) throw new KerIsException("pas_cette_nuit", $"La plongée arrive avec le coffret des Noyés, à la nuit {Campagne.NuitDesNoyes}.");
+                if (s.Air == 0) throw new KerIsException("plus_d_air", $"{s.Nom} n'a plus d'air.");
+                var depuis = LieuDe(LieuPrevu(numero));
+                if (depuis.Eau == 0) throw new KerIsException("au_sec", $"{depuis.Nom} est au sec : on ne plonge que depuis un lieu mouillé.");
+                cible = "";
+                break;
+            case TypeAction.Remonter:
+                if (!sous) throw new KerIsException("pas_sous_l_eau", $"{s.Nom} ne sera pas sous l'eau.");
+                cible = "";
+                break;
+            case TypeAction.Repecher:
+                if (!AvecPlongee) throw new KerIsException("pas_cette_nuit", $"La plongée arrive avec le coffret des Noyés, à la nuit {Campagne.NuitDesNoyes}.");
+                if (!sous && !s.Revenant) throw new KerIsException("pas_sous_l_eau", "Il faut plonger pour repêcher.");
+                var noye = HabitantDe(cible);
+                if (noye.Souvenirs.All(x => x.Etat != EtatSouvenir.Oublie)) throw new KerIsException("rien_a_repecher", $"La mer n'a rien pris {Grammaire.A(noye.Nom)}.");
+                break;
+            case TypeAction.Aider:
+                if (!AvecPlongee) throw new KerIsException("pas_cette_nuit", $"L'aide arrive avec le coffret des Noyés, à la nuit {Campagne.NuitDesNoyes}.");
+                if (!int.TryParse(cible, out var aide) || aide == numero) throw new KerIsException("aide", "Choisissez un autre Sonneur à aider.");
+                SonneurDe(aide);
+                break;
+            case TypeAction.PoserCle:
+                var cle = Cles.Depuis(cible) ?? throw new KerIsException("cle", "Cette clé n'existe pas.");
+                VerifierCle(s, cle, LieuPrevu(numero));
+                if (PlanDe(numero).Any(a => a.Type == TypeAction.PoserCle && a.Cible == cible))
+                    throw new KerIsException("deja_prevu", "Cette clé est déjà prévue.");
+                break;
             case TypeAction.Marcher:
                 var l = LieuDe(cible);
                 if (LieuPrevu(numero) == l.Id) throw new KerIsException("deja_la", $"{s.Nom} sera déjà là : {l.Nom}.");
@@ -164,6 +201,11 @@ public sealed partial class Nuit
                 TypeAction.Convaincre => Convaincre(s.Numero, a.Cible),
                 TypeAction.Ancrer => Ancrer(s.Numero, a.Cible, a.Souvenir),
                 TypeAction.Fouiller => Fouiller(s.Numero),
+                TypeAction.Plonger => Plonger(s.Numero),
+                TypeAction.Remonter => Remonter(s.Numero),
+                TypeAction.Repecher => Repecher(s.Numero, a.Cible),
+                TypeAction.Aider => Aider(s.Numero, int.Parse(a.Cible)),
+                TypeAction.PoserCle => PoserCle(s.Numero, Cles.Depuis(a.Cible)!.Value),
                 _ => Ecouter(s.Numero, a.Cible),
             };
             // L'Oreille écoute sans prendre la parole : seul celui qui parle ou convainc arrive « le premier ».
@@ -183,6 +225,7 @@ public sealed partial class Nuit
         Exiger(Phase.Pas);
         var s = SonneurDe(numero);
         var l = LieuDe(lieuId);
+        if (s.SousLeau) throw new KerIsException("sous_l_eau", $"{s.Nom} est sous l'eau : il faut d'abord remonter.");
         if (s.LieuId == l.Id) throw new KerIsException("deja_la", $"{s.Nom} est déjà là : {l.Nom}.");
         if (l.Englouti) throw new KerIsException("englouti", $"{l.Nom} est sous la mer.");
         if (MarcheOfferte(numero)) _marcheOfferte.Add(numero);
@@ -267,6 +310,7 @@ public sealed partial class Nuit
         Exiger(Phase.Pas);
         var s = SonneurDe(numero);
         var l = LieuDe(s.LieuId);
+        if (s.SousLeau || s.Revenant) throw new KerIsException("greve", $"{s.Nom} ne peut pas fouiller la grève {(s.Revenant ? "en Revenant" : "sous l'eau")}.");
         Payer(s, 1);
         LecturesDeSignes++;
         return [new GreveFouillee(s, l)];

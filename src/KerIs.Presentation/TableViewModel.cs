@@ -40,13 +40,13 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
     /// <summary>La durée du sablier pour cette nuit.</summary>
     public int DureeDuSablier => SablierPour(Nuit?.Sonneurs.Count ?? 1);
     public const string CleUrl = "keris.ia.url", CleModele = "keris.ia.modele", CleCle = "keris.ia.cle";
-    public const string CleVoix = "keris.voix", CleNoms = "keris.noms", CleNombre = "keris.joueurs", CleNuit = "keris.nuit";
+    public const string CleVoix = "keris.voix", CleNoms = "keris.noms", CleNombre = "keris.joueurs", CleNuit = "keris.nuit", CleCampagne = "keris.campagne";
 
     /// <summary>Le temps qu'a la table pour sauver un dernier mot.</summary>
     public const int SecondesDuDernierMot = 10;
 
     private readonly string[] _noms = Enumerable.Repeat("", Nuit.JoueursMax).ToArray();
-    private readonly Note?[] _dernierGlas = new Note?[5];
+    private Note?[] _dernierGlas = new Note?[5];
     private IReadOnlyList<LigneDeRecit> _ouverture = [];
     private CancellationTokenSource? _parole;
 
@@ -65,22 +65,46 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
 
     public int NombreDeJoueurs { get; private set; } = 4;
 
-    /// <summary>La nuit de la campagne : 1 pour découvrir, 2 avec les vœux, 3 et après avec toutes les règles.</summary>
+    /// <summary>La nuit de la campagne, de 1 à 12 : chaque nuit a sa ville, ses souvenirs, et les coffrets ajoutent des règles.</summary>
     public int NuitDeLaCampagne { get; private set; } = 1;
+
+    /// <summary>Ce que la campagne a gardé : nuits gagnées, faubourgs noyés.</summary>
+    public EtatCampagne EtatCampagne { get; private set; } = EtatCampagne.Vierge;
 
     public void ChoisirNuit(int nuit)
     {
-        NuitDeLaCampagne = Math.Clamp(nuit, 1, Nuit.NuitDesSurprises);
+        NuitDeLaCampagne = Math.Clamp(nuit, 1, Campagne.NombreDeNuits);
         Notifier();
     }
 
+    /// <summary>Le titre de la nuit choisie : « Nuit 4 · Le marché des épices ».</summary>
+    public string TitreDeLaNuit => Campagne.Nuit(NuitDeLaCampagne).Titre;
+
     /// <summary>Ce qu'apporte la nuit choisie, en une phrase.</summary>
-    public string ReglesDeLaNuit => NuitDeLaCampagne switch
+    public string ReglesDeLaNuit => Campagne.Regles(NuitDeLaCampagne);
+
+    /// <summary>Où en est la campagne, en une phrase, pour l'accueil.</summary>
+    public string TexteCampagne
     {
-        1 => "Première nuit : le cœur du jeu seulement. Les vœux arrivent à la deuxième nuit, la Bascule et le Dernier Glas à la troisième.",
-        2 => "Deuxième nuit : chacun reçoit un vœu secret. La Bascule et le Dernier Glas arrivent à la troisième nuit.",
-        _ => "Troisième nuit et après : toutes les règles, avec les vœux, la Bascule et le Dernier Glas.",
-    };
+        get
+        {
+            var g = EtatCampagne.Gagnees.Count;
+            var noyes = EtatCampagne.Noyes.Select(id => Campagne.Nuit(1).Lieux().Concat(Campagne.Nuit(8).Lieux()).FirstOrDefault(l => l.Id == id)?.Nom ?? id).Distinct().ToList();
+            if (g == 0 && noyes.Count == 0) return "Une campagne neuve : douze nuits, cinq coffrets scellés.";
+            var texte = $"{g} nuit{S(g)} gagnée{S(g)} sur {Campagne.NombreDeNuits}.";
+            return noyes.Count == 0 ? texte : $"{texte} La mer garde {string.Join(", ", noyes.Select(Grammaire.Dans))}.";
+        }
+    }
+
+    /// <summary>Recommencer la campagne de zéro : nuit 1, aucun faubourg noyé.</summary>
+    public async Task NouvelleCampagneAsync()
+    {
+        EtatCampagne = EtatCampagne.Vierge;
+        NuitDeLaCampagne = 1;
+        await memoire.EcrireAsync(CleCampagne, EtatCampagne.Ecrire());
+        await memoire.EcrireAsync(CleNuit, "1");
+        Notifier();
+    }
     public IReadOnlyList<string> Noms => _noms[..NombreDeJoueurs];
     public bool AfficherIa { get; private set; }
     public string IaUrl { get; set; } = "";
@@ -114,7 +138,8 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
         IaCle = await memoire.LireAsync(CleCle) ?? "";
         VoixActive = await memoire.LireAsync(CleVoix) != "non";
         if (int.TryParse(await memoire.LireAsync(CleNombre), out var nombre)) NombreDeJoueurs = Math.Clamp(nombre, 1, Nuit.JoueursMax);
-        if (int.TryParse(await memoire.LireAsync(CleNuit), out var nuit)) NuitDeLaCampagne = Math.Clamp(nuit, 1, Nuit.NuitDesSurprises);
+        if (int.TryParse(await memoire.LireAsync(CleNuit), out var nuit)) NuitDeLaCampagne = Math.Clamp(nuit, 1, Campagne.NombreDeNuits);
+        EtatCampagne = EtatCampagne.Lire(await memoire.LireAsync(CleCampagne));
         var noms = (await memoire.LireAsync(CleNoms) ?? "").Split('|');
         for (var i = 0; i < Math.Min(noms.Length, _noms.Length); i++) _noms[i] = noms[i];
         Notifier();
@@ -191,7 +216,7 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
             var t = n.NotesRetrouvees;
             return t.Count == 0
                 ? "Aucune note du fragment retrouvée pour l'instant."
-                : $"Notes retrouvées, {t.Count} sur 5 : " + string.Join(", ", t.Select(e => $"{Notes.Nom(e.Souvenir.Note!.Value)} ({e.Habitant.Nom})"));
+                : $"Notes retrouvées, {t.Count} sur {n.Fragment.Notes.Count} : " + string.Join(", ", t.Select(e => $"{Notes.Nom(e.Souvenir.Note!.Value)} ({e.Habitant.Nom})"));
         }
     }
 
@@ -214,20 +239,35 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
             await memoire.EcrireAsync(CleNombre, NombreDeJoueurs.ToString());
             await memoire.EcrireAsync(CleNoms, string.Join('|', _noms));
             await memoire.EcrireAsync(CleNuit, NuitDeLaCampagne.ToString());
+            await memoire.EcrireAsync(CleCampagne, EtatCampagne.Ecrire());
             var reglages = ReglagesConteur.Depuis(IaUrl, IaModele, IaCle);
-            _ouverture = await service.CommencerAsync(Noms, Graine ?? Random.Shared.Next(), reglages, NuitDeLaCampagne);
+            _ouverture = await service.CommencerAsync(Noms, Graine ?? Random.Shared.Next(), reglages, NuitDeLaCampagne, campagne: EtatCampagne);
             OublierLesTelephones();
-            Array.Clear(_dernierGlas);
+            _dernierGlas = new Note?[service.Nuit!.Fragment.Notes.Count];
+            AccordEnCours = null;
             Derniers = [];
             Panneau = Panneau.Aucun;
             Ecran = Ecran.Prologue;
-            Dire(Nuit1.Prologue);
+            Dire(Prologue);
         }
         catch (KerIsException e) { Erreur = e.Message; }
         finally { Occupe = false; Notifier(); }
     }
 
-    public void ReecouterLePrologue() => Dire(Nuit1.Prologue);
+    public void ReecouterLePrologue() => Dire(Prologue);
+
+    /// <summary>
+    /// Ce que le conteur lit avant d'ouvrir la nuit : la légende à la première nuit, puis, aux nuits suivantes, le coffret qui s'ouvre
+    /// (ou une phrase de rappel). L'histoire d'ouverture de la nuit vient juste après, au début de la marée.
+    /// </summary>
+    public IReadOnlyList<string> Prologue => Nuit is not { } n || n.Contenu.Numero == 1
+        ? Nuit1.Prologue
+        : Campagne.CoffretDe(n.Contenu.Numero) is { } c
+            ? [$"Un coffret scellé attend sur la table : {c.Nom}.", c.Texte]
+            : [$"{n.Contenu.Numeral}. Kêr-Is remonte encore, un peu autrement. Les habitants se souviennent d'autres choses, cette nuit…"];
+
+    /// <summary>Le coffret qui s'ouvre cette nuit, s'il y en a un.</summary>
+    public Coffret? CoffretDeLaNuit => Nuit is { } n ? Campagne.CoffretDe(n.Contenu.Numero) : null;
 
     /// <summary>Après le prologue, chaque joueur lit son vœu secret.</summary>
     public void OuvrirLaNuit()
@@ -357,6 +397,34 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
 
     public Task DireMurmureAsync() => Faire(() => service.RecevoirMurmureAsync(garder: false));
 
+    /// <summary>Le pacte qu'Ahès propose, en secret, au Sonneur qui lit son murmure. Il faut y répondre avant le murmure.</summary>
+    public Pacte? PacteDuMurmure => Nuit is { SonneurDuMurmure: { } s } n && MurmureVisible ? n.PacteEnAttente(s) : null;
+
+    /// <summary>Ce qu'Ahès a soufflé à celui qui vient de signer : il le lit, seul, avant de passer la tablette.</summary>
+    public string? SecretDuPacte { get; private set; }
+
+    public void RepondreAuPacte(bool signer)
+    {
+        if (Nuit is not { SonneurDuMurmure: { } s } n || n.PacteEnAttente(s) is null) return;
+        try
+        {
+            service.RepondreAuPacte(s.Numero, signer);
+            SecretDuPacte = signer ? n.PacteDe(s)!.Secret : null;
+        }
+        catch (KerIsException e) { Erreur = e.Message; }
+        Notifier();
+    }
+
+    /// <summary>Un joueur répond au pacte depuis son téléphone : la tablette n'en montre rien.</summary>
+    public string? RepondreAuPacteDuTelephone(int joueur, bool signer)
+    {
+        if (Nuit is not { } n || SonneurDuJoueur(joueur) is not { } s || n.PacteEnAttente(s) is null) return null;
+        try { service.RepondreAuPacte(s.Numero, signer); }
+        catch (KerIsException e) { return e.Message; }
+        Notifier();
+        return signer ? n.PacteDe(s)!.Secret : null;
+    }
+
     /// <summary>Le murmure s'affiche sur le téléphone de son Sonneur, sauf si la tablette l'a repris.</summary>
     public bool MurmureSurTelephone => Nuit is { SonneurDuMurmure: { } s } n && SonneurRelie(s) && _murmureRepris != (n.Maree, n.MurmureCourant);
 
@@ -433,17 +501,58 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
             TypeAction.Convaincre => $"Convaincre {Grammaire.Dans(Qui())} aux dés",
             TypeAction.Ancrer => a.Souvenir >= 0 ? $"Ancrer le {Rang(a.Souvenir)} souvenir {Grammaire.De(Qui())}" : $"Ancrer un souvenir {Grammaire.De(Qui())}",
             TypeAction.Fouiller => "Fouiller la grève",
+            TypeAction.Plonger => "Plonger dans la ville engloutie",
+            TypeAction.Remonter => "Remonter à la surface",
+            TypeAction.Repecher => $"Repêcher un souvenir {Grammaire.De(Qui())}",
+            TypeAction.Aider => $"Aider {n.SonneurDe(int.Parse(a.Cible)).Nom}",
+            TypeAction.PoserCle => $"Poser {Cles.Nom(Cles.Depuis(a.Cible)!.Value)}",
             _ => $"L'Oreille écoute {Grammaire.Dans(Qui())}",
         };
     }
 
     public bool PeutMarcherVers(Lieu l) => SonneurQuiChoisit is { } s && Ecran == Ecran.PasChoix && PeutMarcherVers(l, s);
 
-    public bool PeutMarcherVers(Lieu l, Sonneur s) => !l.Englouti && Nuit!.LieuPrevu(s.Numero) != l.Id && SoufflesRestants(s) >= CoutDeMarche(s);
+    public bool PeutMarcherVers(Lieu l, Sonneur s) =>
+        !l.Englouti && Nuit!.LieuPrevu(s.Numero) != l.Id && !Nuit.SousLeauPrevu(s.Numero) && SoufflesRestants(s) >= CoutDeMarche(s);
 
     public bool PeutFouiller => SonneurQuiChoisit is { } s && Ecran == Ecran.PasChoix && PeutFouillerPour(s);
 
-    public bool PeutFouillerPour(Sonneur s) => SoufflesRestants(s) >= 1;
+    public bool PeutFouillerPour(Sonneur s) => SoufflesRestants(s) >= 1 && !s.Revenant && !Nuit!.SousLeauPrevu(s.Numero);
+
+    /// <summary>Où en est le Sonneur, s'il n'est pas un simple vivant à la surface : sous l'eau avec son Air, ou Revenant.</summary>
+    public string? EtatDe(Sonneur s)
+    {
+        var n = Nuit!;
+        if (s.Revenant) return $"{s.Nom} est un Revenant : il marche et repêche les souvenirs perdus, mais ne parle plus aux vivants. L'Appel le rappellera.";
+        if (n.SousLeauPrevu(s.Numero)) return $"Sous l'eau, {s.Air} Air : un de moins à chaque marée. À zéro, on devient un Revenant.";
+        return n.AvecPlongee ? $"{s.Air} Air pour plonger." : null;
+    }
+
+    /// <summary>Les actions du Sonneur qui ne visent pas un habitant : plonger, remonter, aider, poser une clé.</summary>
+    public IReadOnlyList<OptionAction> AutresOptions(Sonneur s)
+    {
+        var n = Nuit!;
+        var reste = SoufflesRestants(s);
+        var sous = n.SousLeauPrevu(s.Numero);
+        var lieu = n.LieuDe(n.LieuPrevu(s.Numero));
+        var options = new List<OptionAction>();
+        if (n.AvecPlongee && !s.Revenant)
+        {
+            if (sous) options.Add(new(TypeAction.Remonter, "", "Remonter à la surface", 1, reste >= 1));
+            else if (lieu.Eau > 0) options.Add(new(TypeAction.Plonger, "", $"Plonger {Grammaire.De(lieu.Nom)}, 1 Air par marée sous l'eau", 2, reste >= 2 && s.Air > 0));
+            foreach (var autre in n.Sonneurs.Where(x => x != s && x.LieuId == s.LieuId && !x.Revenant))
+                options.Add(new(TypeAction.Aider, autre.Numero.ToString(),
+                    autre.SousLeau ? $"Aider {autre.Nom} : 2 Air" : $"Aider {autre.Nom} : 1 souffle à la prochaine marée", 1, reste >= 1));
+        }
+        if (n.AvecCles && !sous && !s.Revenant)
+            foreach (var c in Cles.Toutes.Where(n.CleDisponible))
+            {
+                var deja = n.PlanDe(s.Numero).Any(a => a.Type == TypeAction.PoserCle && a.Cible == Cles.Id(c));
+                var ici = c switch { Cle.Ecluse => lieu.Id is "ecluse" or "port", Cle.Porte => lieu.Eau > 0, _ => true };
+                options.Add(new(TypeAction.PoserCle, Cles.Id(c), $"Poser {Cles.Nom(c)} : {Cles.Texte(c)}", 1, ici && !deja && reste >= 1));
+            }
+        return options;
+    }
 
     /// <summary>Les actions possibles sur un habitant pour le Sonneur qui choisit, selon là où il sera et ce qu'il lui reste.</summary>
     public IReadOnlyList<OptionAction> OptionsPour(Habitant h) =>
@@ -454,6 +563,14 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
         var n = Nuit!;
         var reste = SoufflesRestants(s);
         var options = new List<OptionAction>();
+        var sous = n.SousLeauPrevu(s.Numero);
+        // Sous l'eau ou en Revenant, on ne parle plus aux vivants : on repêche ce que la mer leur a pris, où qu'ils soient.
+        if (n.AvecPlongee && (sous || s.Revenant))
+        {
+            if (h.Souvenirs.Any(x => x.Etat == EtatSouvenir.Oublie))
+                options.Add(new(TypeAction.Repecher, h.Id, "Repêcher un souvenir perdu", 1, reste >= 1));
+            return options;
+        }
         if (n.EstDuo(s) && h.LieuId == s.LieuId && h.Mefiance > 0 && n.PlanDe(s.Numero).All(a => a.Type != TypeAction.Ecouter))
             options.Add(new(TypeAction.Ecouter, h.Id, "Écouter (l'Oreille, gratuit)", 0, true));
         if (h.LieuId != n.LieuPrevu(s.Numero) || h.Restants == 0) return options;
@@ -524,7 +641,8 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
             n.Habitants.Where(h => h.LieuId == l.Id)
                 .Select(h => new HabitantVue(h.Id, h.Nom, h.Metier, h.Mefiance, h.Restants, OptionsPour(h, s))).ToList(), l.Altitude)).ToList();
         return new PasVue(s.Numero, s.Nom, n.EstDuo(s), Roles(s, telephone), s.Souffles, SoufflesRestants(s), n.AChoisi(s.Numero),
-            n.LieuDe(s.LieuId).Nom, LieuPrevu(s), lieux, Plan(s), PeutFouillerPour(s), Don(s), Vision(s), CoutDeMarche(s) == 0, n.Maree);
+            n.LieuDe(s.LieuId).Nom, LieuPrevu(s), lieux, Plan(s), PeutFouillerPour(s), Don(s), Vision(s), CoutDeMarche(s) == 0, n.Maree,
+            AutresOptions(s), EtatDe(s));
     }
 
     // ------------------------------------------------------------------ Le Pas sur les téléphones
@@ -617,7 +735,38 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
 
     public string Suite => Nuit is { } n && n.Suite.Count > 0 ? Notes.Partition(n.Suite) : "";
 
-    public Task JouerNoteAsync(Note note) => Faire(() => service.JouerNoteAsync(note));
+    public Task JouerNoteAsync(Note note)
+    {
+        if (!ModeAccord) return Faire(() => service.JouerNoteAsync(note));
+        // En mode accord, la première cloche touchée attend la seconde : les deux sonnent ensemble.
+        if (AccordEnCours is not { } premiere || premiere == note)
+        {
+            AccordEnCours = AccordEnCours == note ? null : note;
+            Notifier();
+            return Task.CompletedTask;
+        }
+        AccordEnCours = null;
+        ModeAccord = false;
+        return Faire(() => service.JouerAccordAsync(premiere, note));
+    }
+
+    /// <summary>Le prochain coup de cloche sera un accord : deux cloches touchées l'une après l'autre sonnent ensemble.</summary>
+    public bool ModeAccord { get; private set; }
+
+    /// <summary>La première cloche de l'accord, qui attend la seconde.</summary>
+    public Note? AccordEnCours { get; private set; }
+
+    public void BasculerAccord()
+    {
+        ModeAccord = !ModeAccord && Nuit is { AvecAccords: true, Phase: Phase.Glas };
+        AccordEnCours = null;
+        Notifier();
+    }
+
+    /// <summary>La partition du fragment telle que la table la voit : les places, et un trait d'union où deux notes se frappent ensemble.</summary>
+    public string FormeDuFragment => Nuit is { } n
+        ? string.Join(" ", n.Fragment.Frappes.Select(f => f.Count == 2 ? "○+○" : "○"))
+        : "";
 
     public Task LaisserMonterAsync() => Faire(() => service.LaisserMonterLaMareeAsync());
 
@@ -631,13 +780,13 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
 
     public void ComposerNote(int place, Note note)
     {
-        if (place is >= 0 and < 5) _dernierGlas[place] = _dernierGlas[place] == note ? null : note;
+        if (place >= 0 && place < _dernierGlas.Length) _dernierGlas[place] = _dernierGlas[place] == note ? null : note;
         Notifier();
     }
 
     public async Task TenterLeDernierGlasAsync()
     {
-        if (!DernierGlasPret) { Erreur = "Choisissez les cinq notes avant de sonner."; Notifier(); return; }
+        if (!DernierGlasPret) { Erreur = $"Choisissez les {(_dernierGlas.Length == 5 ? "cinq" : _dernierGlas.Length == 7 ? "sept" : _dernierGlas.Length.ToString())} notes avant de sonner."; Notifier(); return; }
         var notes = _dernierGlas.Select(n => n!.Value).ToList();
         ComposeurOuvert = false;
         await Faire(() => service.TenterLeDernierGlasAsync(notes));
@@ -759,30 +908,78 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
         get
         {
             if (Nuit is not { } n) return "";
-            if (Gagnee) return $"Vous avez sonné le fragment à la marée {n.Maree}. Kêr-Is respire jusqu'à la prochaine nuit. Gardez le carnet : les souvenirs confiés serviront encore."
-                               + n.NuitDeLaCampagne switch
-                               {
-                                   1 => " La prochaine nuit, chacun recevra un vœu secret.",
-                                   2 => " La prochaine nuit, la Bascule et le Dernier Glas entrent en jeu.",
-                                   _ => "",
-                               };
+            var total = n.Fragment.Notes.Count;
+            if (Gagnee)
+            {
+                if (n.Contenu.Numero == Campagne.Finale)
+                    return $"Le Chant de Kêr-Is roule sur la baie, sept notes, deux accords. La mer recule, recule… et la ville reste. Kêr-Is est sauvée. La campagne est finie : {EtatCampagne.Gagner(Campagne.Finale).Gagnees.Count} nuits gagnées sur {Campagne.NombreDeNuits}.";
+                var suite = Campagne.CoffretDe(n.Contenu.Numero + 1) is { } c ? $" La prochaine nuit, on ouvre {Grammaire.Dans(c.Nom)} : {c.Regle}." : "";
+                return $"Vous avez sonné le fragment à la marée {n.Maree}. Kêr-Is respire jusqu'à la prochaine nuit, et la finale s'en souviendra.{suite}";
+            }
             var t = n.NotesRetrouvees.Count;
-            return $"La marée a atteint 8 avec {t} note{S(t)} sur 5. Rejouez la nuit : les souvenirs seront les mêmes, la mer, la Bascule et les vœux changeront.";
+            return $"La marée a atteint 8 avec {t} note{S(t)} sur {total}. Vous pouvez rejouer la nuit : les souvenirs seront les mêmes, la mer, la Bascule et les vœux changeront. " +
+                   (n.Contenu.Numero < Campagne.NombreDeNuits ? $"Ou continuer la campagne, en laissant {Grammaire.Dans(n.Faubourg.Nom)} à la mer pour toujours : ses habitants y perdront des souvenirs à chaque nuit." : "");
         }
     }
 
     public IReadOnlyList<VoeuDevoile> Voeux => Nuit is { AvecVoeux: true } n ? n.Joueurs.Select(j => new VoeuDevoile(j.Nom, j.Voeu.Texte, j.Accompli)).ToList() : [];
 
-    /// <summary>Retour à l'accueil. Une nuit gagnée fait passer à la nuit suivante de la campagne ; une nuit perdue se rejoue.</summary>
+    /// <summary>Les pactes d'Ahès, dévoilés à la fin : qui avait signé, et si la mer a donné à Ahès ses deux notes.</summary>
+    public IReadOnlyList<string> PactesDevoiles => Nuit is { Finie: true } n
+        ? n.Pactes.Select(p => p.Signe switch
+        {
+            true => n.PacteTenu(p)
+                ? $"{p.Sonneur.Nom} avait signé le pacte d'Ahès… et la mer a pris {n.NotesOubliees} notes du Chant. Ahès a eu ce qu'elle voulait."
+                : $"{p.Sonneur.Nom} avait signé le pacte d'Ahès, mais la mer n'a pris que {n.NotesOubliees} note{S(n.NotesOubliees)} du Chant. Ahès repart les mains vides.",
+            false => $"Ahès avait proposé un pacte à {p.Sonneur.Nom}, qui a refusé.",
+            _ => $"Ahès avait proposé un pacte à {p.Sonneur.Nom}, resté sans réponse.",
+        }).ToList()
+        : [];
+
+    /// <summary>Après une nuit perdue, on peut continuer la campagne : le faubourg de la nuit reste à la mer.</summary>
+    public bool PeutContinuerApresDefaite => Nuit is { Phase: Phase.Perdue } n && n.Contenu.Numero < Campagne.NombreDeNuits;
+
+    /// <summary>
+    /// Retour à l'accueil. Une nuit gagnée entre dans la campagne et fait passer à la suivante ; une nuit perdue se rejoue,
+    /// sauf si la table choisit de continuer (<see cref="ContinuerLaCampagneAsync"/>).
+    /// </summary>
     public void Rejouer()
     {
-        if (Gagnee && NuitDeLaCampagne < Nuit.NuitDesSurprises) NuitDeLaCampagne++;
+        if (Gagnee && Nuit is { } n)
+        {
+            EtatCampagne = EtatCampagne.Gagner(n.Contenu.Numero);
+            if (NuitDeLaCampagne < Campagne.NombreDeNuits) NuitDeLaCampagne++;
+            _ = Memoriser();
+        }
+        RevenirALAccueil();
+    }
+
+    /// <summary>La nuit est perdue, et la table continue : le faubourg de la nuit passe sur sa face noyée pour toute la campagne.</summary>
+    public async Task ContinuerLaCampagneAsync()
+    {
+        if (!PeutContinuerApresDefaite || Nuit is not { } n) return;
+        EtatCampagne = EtatCampagne.Noyer(n.Faubourg.Id);
+        NuitDeLaCampagne++;
+        await Memoriser();
+        RevenirALAccueil();
+    }
+
+    private async Task Memoriser()
+    {
+        await memoire.EcrireAsync(CleCampagne, EtatCampagne.Ecrire());
+        await memoire.EcrireAsync(CleNuit, NuitDeLaCampagne.ToString());
+    }
+
+    private void RevenirALAccueil()
+    {
         _parole?.Cancel();
         OublierLesTelephones();
         Derniers = [];
         Erreur = null;
         Panneau = Panneau.Aucun;
         ComposeurOuvert = false;
+        ModeAccord = false;
+        AccordEnCours = null;
         Ecran = Ecran.Accueil;
         Notifier();
     }
@@ -851,6 +1048,7 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
             var lignes = await action();
             if (montrer && lignes.Count > 0) Derniers = lignes;
             MurmureVisible = false;
+            SecretDuPacte = null;
             if (apres is not null) apres();
             else Suivre();
             if (parler) Dire(lignes.Select(l => l.Texte));
@@ -889,7 +1087,7 @@ public sealed class TableViewModel(NuitService service, IVoix voix, IMemoire mem
             _sonneurALaTablette = null;
             SecondesTelephones = SecondesDuSablier;
         }
-        if (Ecran != Ecran.Glas) ComposeurOuvert = false;
+        if (Ecran != Ecran.Glas) { ComposeurOuvert = false; ModeAccord = false; AccordEnCours = null; }
     }
 
     /// <summary>La voix du conteur lit les nouvelles lignes ; une nouvelle action coupe la précédente.</summary>
