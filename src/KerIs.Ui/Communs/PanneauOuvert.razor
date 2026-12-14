@@ -87,6 +87,10 @@
                 <ReglesContenu Detaillees="Vm.ReglesDetaillees" Changer="d => Vm.OuvrirRegles(d)" />
                 break;
 
+            case Panneau.Habitants:
+                <FichesPersonnages />
+                break;
+
             case Panneau.Appareils:
                 <SalleTablette Vm="Vm" Complet="true" />
                 break;
@@ -101,6 +105,7 @@
         Panneau.Carnet => "Le carnet des souvenirs",
         Panneau.Signes => "Les signes sous l'encre",
         Panneau.Appareils => "La salle des téléphones",
+        Panneau.Habitants => "Les habitants de Kêr-Is",
         _ => Vm.ReglesDetaillees ? "Les règles détaillées" : "Les règles en 2 minutes",
     };
 }

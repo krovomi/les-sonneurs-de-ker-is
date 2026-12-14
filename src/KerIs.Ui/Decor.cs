@@ -8,7 +8,7 @@ public static class Decor
 {
     private const string Dossier = "_content/KerIs.Ui/img/";
 
-    private static readonly HashSet<string> Portraits = ["gwen", "gradlon", "guenole", "mael", "azilis", "tanguy", "morgane"];
+    private static readonly HashSet<string> Portraits = ["gwen", "gradlon", "guenole", "mael", "azilis", "tanguy", "morgane", "ahes"];
 
     /// <summary>Le portrait peint d'un habitant, ou null s'il n'en a pas encore.</summary>
     public static string? Portrait(string habitantId) =>
