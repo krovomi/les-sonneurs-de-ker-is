@@ -51,6 +51,44 @@ public class NuitTests
         Assert.Equal($"Sonneur {joueurs}", nuit.Sonneurs[^1].Nom);
     }
 
+    [Theory]
+    [InlineData(1, 1, 1, 3)]
+    [InlineData(2, 3, 1, 0)]
+    [InlineData(3, 1, 1, 0)]
+    [InlineData(3, 2, 2, 0)]
+    [InlineData(3, 3, 2, 0)]
+    [InlineData(5, 3, 2, 0)]
+    [InlineData(8, 3, 2, 0)]
+    [InlineData(1, 3, 1, 3)]
+    public void La_maree_de_depart_et_les_jetons_cloche_dependent_de_la_table(int joueurs, int nuitDeLaCampagne, int maree, int cloches)
+    {
+        var nuit = new Nuit(Enumerable.Repeat("", joueurs).ToList(), new HasardScripte(), nuitDeLaCampagne);
+
+        nuit.Commencer();
+
+        // Dès la deuxième nuit, à partir de 3 Sonneurs, la mer part de 2 ; seul, la cathédrale prête 3 jetons cloche.
+        Assert.Equal(maree, nuit.Maree);
+        Assert.Equal(cloches, nuit.Cloches);
+    }
+
+    [Fact]
+    public void Seul_les_jetons_cloche_du_depart_paient_le_glas()
+    {
+        var nuit = new Nuit(["Anne"], new HasardScripte());
+        nuit.Commencer();
+        while (nuit.Phase == Phase.Murmures) nuit.RecevoirMurmure(garder: true);
+        foreach (var s in nuit.Sonneurs) s.Souffles = 0;
+        nuit.SonnerLeGlas();
+
+        // L'Appel (Sol Sol Ré) sans aucun souffle gardé : deux jetons cloche pour les Sol, le Ré est offert.
+        nuit.JouerNote(Note.Sol);
+        nuit.JouerNote(Note.Sol);
+        var ev = nuit.JouerNote(Note.Re);
+
+        Assert.Contains(ev, e => e is ChantJoue { Chant.Id: "appel" });
+        Assert.Equal(1, nuit.Cloches);
+    }
+
     [Fact]
     public void Onze_joueurs_c_est_trop()
     {
@@ -429,13 +467,17 @@ public class GrammaireTests
     }
 }
 
-/// <summary>Pour tester une règle à part : des Sonneurs au don sans effet sur le jeu (le Veilleur ne fait que voir), et pas de dernier mot au ressac.</summary>
+/// <summary>
+/// Pour tester une règle à part : des Sonneurs au don sans effet sur le jeu (le Veilleur ne fait que voir), pas de dernier mot au ressac,
+/// et une nuit qui part de la marée 1 sans jeton cloche, quel que soit le nombre de Sonneurs.
+/// </summary>
 internal static class NuitDeTest
 {
     public static Nuit Neutre(this Nuit nuit)
     {
         foreach (var s in nuit.Sonneurs) s.Don = Don.Veilleur;
         nuit.DernierMotEnJeu = false;
+        nuit.DepartSelonLaTable = false;
         return nuit;
     }
 }

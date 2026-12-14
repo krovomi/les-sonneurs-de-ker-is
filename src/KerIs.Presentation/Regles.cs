@@ -54,7 +54,8 @@ public static class Regles
         new("Mise en place", [
             "Choisissez la nuit de la campagne (1, 2, ou 3 et après), le nombre de joueurs, de 1 à 10, et vos prénoms si vous voulez. Jusqu'à 5, chaque joueur fait vivre un Sonneur. De 6 à 10, on joue à deux par Sonneur (voir « Les duos »).",
             "Chaque Sonneur a une note de naissance : Ré pour le premier, puis La, Sol, Do et Fa. Tous commencent au clocher de la cathédrale.",
-            "La marée est à 1. Le Port et la Grande Écluse ont déjà un cran d'eau. Il y a 12 perles.",
+            "La marée est à 1. Dès la deuxième nuit, à partir de 3 Sonneurs, elle part de 2 : une ville qui sonne fort attire la mer plus vite. Le Port et la Grande Écluse ont déjà un cran d'eau. Il y a 12 perles.",
+            "Seul, vous n'avez qu'une note de naissance à offrir au glas : vous commencez avec 3 jetons cloche.",
             "Chaque Sonneur reçoit un don, tiré au hasard et montré à toute la table (voir « Les dons »).",
             "À partir de la deuxième nuit, chaque joueur prend la tablette à son tour et lit son vœu secret. Personne d'autre ne le voit."]),
         new("Les trois premières nuits", [
